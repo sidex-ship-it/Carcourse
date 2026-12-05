@@ -12,6 +12,7 @@ import {
   Target,
 } from "lucide-react";
 import { EngineViewer } from "./engine-viewer";
+import { demoLesson, demoModule } from "@/lib/curriculum";
 import { questions } from "@/lib/content";
 import { atBottom, isPassed } from "@/lib/mechanics";
 import {
@@ -83,18 +84,16 @@ export function Lesson() {
           <Link href="/program" className="back-link">
             <ArrowLeft size={14} /> Вся программа
           </Link>
-          <span className="eyebrow">МОДУЛЬ 04</span>
-          <h2>
-            Устройство и принцип
-            <br />
-            работы ДВС
-          </h2>
+          <span className="eyebrow">
+            МОДУЛЬ {String(demoModule.number).padStart(2, "0")}
+          </span>
+          <h2>{demoModule.title}</h2>
           <Link
             className="sidebar-active"
             href="/learn/piston-crank"
             onClick={() => setMenu(false)}
           >
-            <span>4.1</span> Как поршень вращает коленвал{" "}
+            <span>{demoLesson.number}</span> Как поршень вращает коленвал{" "}
             <span className="sidebar-dot" />
           </Link>
           <div className="sidebar-sections">
@@ -136,7 +135,8 @@ export function Lesson() {
       </aside>
       <article className="lesson-content">
         <div className="lesson-breadcrumb">
-          Бесплатный урок <span>/</span> Двигатель <span>/</span> 4.1
+          Бесплатный урок <span>/</span> Двигатель <span>/</span>{" "}
+          {demoLesson.number}
         </div>
         <div className="lesson-title">
           <span className="eyebrow">ОДНО ДВИЖЕНИЕ МЕНЯЕТ ВСЁ</span>

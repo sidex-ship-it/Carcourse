@@ -9,6 +9,7 @@ import {
 import { Header, Footer } from "@/components/header";
 import { ContinueLink } from "@/components/continue-link";
 import { EngineViewer } from "@/components/engine-viewer";
+import { curriculumStats, demoLesson } from "@/lib/curriculum";
 import { coursePrice } from "@/lib/course";
 export default function Home() {
   return (
@@ -103,7 +104,7 @@ export default function Home() {
           <div className="demo-art">
             <span className="eyebrow">ПЕРВЫЙ ШАГ ВНУТРЬ ДВИГАТЕЛЯ</span>
             <div className="technical-number">
-              4.1
+              {demoLesson.number}
               <span>
                 <ArrowUpRight size={100} strokeWidth={1} />
               </span>
@@ -132,10 +133,11 @@ export default function Home() {
             <h2>
               Одна система.
               <br />
-              Пятнадцать модулей.
+              {curriculumStats.modules} модулей.
             </h2>
             <p>
-              От общего устройства до основ диагностики.
+              {curriculumStats.lessons} уроков — от основ до виртуальной сборки
+              двигателя.
               <br />
               Сейчас открыт один демонстрационный урок.
               <br />

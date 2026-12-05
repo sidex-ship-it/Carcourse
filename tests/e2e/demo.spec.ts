@@ -103,8 +103,8 @@ for (const width of [1440, 390]) {
       page.getByRole("link", { name: "Повторить урок" }).first(),
     ).toBeVisible();
     await page.goto("/program");
-    await expect(page.locator(".module-row")).toHaveCount(15);
-    await expect(page.locator(".available-lesson a")).toHaveAttribute(
+    await expect(page.locator(".module-row")).toHaveCount(11);
+    await expect(page.locator(".available-lesson h3 a")).toHaveAttribute(
       "href",
       "/learn/piston-crank",
     );
