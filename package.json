@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:static": "CARCOURSE_STATIC_EXPORT=1 next build"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.0",

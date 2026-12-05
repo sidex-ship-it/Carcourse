@@ -66,3 +66,9 @@ Playwright использует `/usr/bin/chromium`. Если у вас друг
 Публикация в production и подключение Vercel в рамках этой реализации не выполняются. Оплата, аккаунты, база данных и остальные уроки относятся к следующим этапам.
 
 Проверенные изображения интерфейса: [компьютер](docs/screenshots/home-1440.png), [телефон](docs/screenshots/home-390.png), [сцена урока](docs/screenshots/engine-1440.png), [SVG-альтернатива](docs/screenshots/fallback-390.png). Подробный результат этапа — в [PROGRESS.md](PROGRESS.md).
+
+## Статический хостинг без Vercel
+
+`npm run build:static` создаёт готовый сайт в `out/`. Каталог можно разместить на статическом хостинге с поддержкой `index.html` внутри каталогов. Доступны `/`, `/program/`, `/learn/piston-crank/`; сервер не нужен. Обычная `npm run build` сохраняет стандартную сборку Next.js.
+
+Публичная версия без Vercel: https://carcourse-auto.side-xronaldo.chatgpt.site
