@@ -85,7 +85,7 @@ export function TrafficFlow() {
         }
       }
       // A restrained axonometric lattice, not a random particle field.
-      const rotation = 0.42 + Math.sin(time * 0.15) * 0.09 + spring.x * 0.13;
+      const rotation = -0.42 + Math.sin(time * 0.15) * 0.07 + spring.x * 0.13;
       const vertices: number[][] = [];
       for (const z of [-1, 1])
         for (const y of [-1, 1])

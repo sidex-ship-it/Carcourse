@@ -217,9 +217,12 @@ export function AgencySite() {
             aria-label={`${agency.name} — в начало`}
           >
             {agency.name}
-            <span className="logo-symbol" aria-hidden="true">
-              ↗
-            </span>
+            <ArrowUpRight
+              className="logo-symbol"
+              size={22}
+              strokeWidth={1.6}
+              aria-hidden="true"
+            />
           </a>
           <nav className="desktop-nav" aria-label="Основная навигация">
             {agency.navigation.map((item) => (
@@ -547,9 +550,12 @@ export function AgencySite() {
       <footer className="footer section-shell">
         <a href="#top" className="wordmark">
           {agency.name}
-          <span className="logo-symbol" aria-hidden="true">
-            ↗
-          </span>
+          <ArrowUpRight
+            className="logo-symbol"
+            size={22}
+            strokeWidth={1.6}
+            aria-hidden="true"
+          />
         </a>
         <span>{agency.tagline}</span>
         <a href="#top" className="back-top">
