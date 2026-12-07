@@ -44,9 +44,11 @@ for (const width of [1440, 390])
     await expect(page.getByRole("tabpanel")).toContainText(
       "Контекстная реклама",
     );
-    await page
-      .getByRole("slider", { name: "Рекламный бюджет в месяц" })
-      .fill("200000");
+    const budget = page.getByRole("slider", {
+      name: "Рекламный бюджет в месяц",
+    });
+    await budget.press("Home");
+    for (let step = 0; step < 15; step++) await budget.press("ArrowRight");
     await expect(page.locator(".budget-total")).toContainText("250");
     await expect(page.locator(".budget-total")).toContainText("450");
     await page.getByRole("button", { name: "Обсудить объём работ" }).click();
@@ -79,6 +81,14 @@ for (const width of [1440, 390])
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Скачать .txt" }).click();
     expect((await download).suggestedFilename()).toBe("agency-brief.txt");
+    await page.getByRole("button", { name: "Закрыть бриф" }).click();
+    await budget.press("ArrowRight");
+    await page.getByRole("button", { name: "Обсудить объём работ" }).click();
+    await expect(page.getByLabel("Рекламный бюджет, ₽ / месяц")).toHaveValue(
+      "210000",
+    );
+    await page.getByLabel("Рекламный бюджет, ₽ / месяц").fill("250000");
+    await page.getByRole("button", { name: "Подготовить бриф" }).click();
     await page.getByRole("button", { name: "Изменить бриф" }).click();
     await expect(page.getByLabel("Как к вам обращаться")).toHaveValue("Иван");
     await page.keyboard.press("Escape");
