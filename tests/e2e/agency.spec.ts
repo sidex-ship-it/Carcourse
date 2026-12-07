@@ -11,6 +11,13 @@ for (const width of [1440, 390])
     await expect(
       page.getByRole("button", { name: "Запустить визуализацию" }),
     ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Выделить VK Реклама", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Выделить VK Реклама", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("tabpanel")).toContainText("подбор аудиторий");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -57,6 +64,7 @@ for (const width of [1440, 390])
     await page
       .getByLabel("Какая задача стоит перед бизнесом?")
       .fill("Нужны целевые заявки в Москве");
+    await page.getByLabel("Рекламный бюджет, ₽ / месяц").fill("250000");
     await page.getByRole("checkbox", { name: "Яндекс Директ" }).check();
     await page.getByRole("button", { name: "Подготовить бриф" }).click();
     await expect(
@@ -72,6 +80,14 @@ for (const width of [1440, 390])
     await expect(page.getByLabel("Как к вам обращаться")).toHaveValue("Иван");
     await page.keyboard.press("Escape");
     await expect(dialog).not.toBeVisible();
+    await page
+      .getByRole("button", { name: "Обсудить проект", exact: true })
+      .first()
+      .click();
+    await expect(page.getByLabel("Рекламный бюджет, ₽ / месяц")).toHaveValue(
+      "250000",
+    );
+    await page.keyboard.press("Escape");
     await expect(page.locator('a[href="https://t.me/username"]')).toHaveCount(
       0,
     );

@@ -27,6 +27,7 @@ import {
   type Brief,
 } from "@/lib/brief";
 import { TrafficFlow } from "./traffic-flow";
+import { useMediaQuery } from "@/lib/use-media-query";
 const principles = [
   [
     "Экономика до запуска",
@@ -73,6 +74,8 @@ const steps = [
 ];
 export function AgencySite() {
   const [activeSection, setActiveSection] = useState("");
+  const compact = useMediaQuery("(max-width: 700px)");
+  const headerRef = useRef<HTMLElement>(null);
   const [activeService, setActiveService] = useState(0);
   const [adBudget, setAdBudget] = useState(agency.pricing.minimumAdBudget);
   const [activeDialog, setActiveDialog] = useState<"menu" | "brief" | null>(
@@ -96,17 +99,36 @@ export function AgencySite() {
   useEffect(() => {
     const sections = agency.navigation
       .map((item) => document.getElementById(item.id))
-      .filter((el): el is HTMLElement => !!el);
-    const navObserver = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setActiveSection(visible[0].target.id);
-      },
-      { rootMargin: "-15% 0px -55% 0px", threshold: 0 },
-    );
-    sections.forEach((section) => navObserver.observe(section));
+      .filter((element): element is HTMLElement => !!element);
+    let frame = 0;
+    const updateNavigation = () => {
+      frame = 0;
+      const header = headerRef.current;
+      const activationLine =
+        (header?.offsetHeight ?? 88) + window.innerHeight * 0.15;
+      let current = "";
+      for (const section of sections)
+        if (section.getBoundingClientRect().top <= activationLine)
+          current = section.id;
+      const maximum =
+        document.documentElement.scrollHeight - window.innerHeight;
+      if (maximum > 0 && window.scrollY >= maximum - 3)
+        current = sections.at(-1)?.id ?? "";
+      setActiveSection(current);
+      header?.setAttribute("data-scrolled", String(window.scrollY > 24));
+      header?.style.setProperty(
+        "--reading-progress",
+        String(
+          maximum > 0 ? Math.min(1, Math.max(0, window.scrollY / maximum)) : 0,
+        ),
+      );
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(updateNavigation);
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    schedule();
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const revealObserver = new IntersectionObserver(
       (entries) => {
@@ -116,17 +138,30 @@ export function AgencySite() {
             revealObserver.unobserve(entry.target);
           }
       },
-      { threshold: 0.08 },
+      { threshold: 0.05, rootMargin: "0px 0px -24px 0px" },
     );
+    const revealElements = document.querySelectorAll("[data-reveal]");
     if (!motion.matches)
-      document.querySelectorAll("[data-reveal]").forEach((element) => {
+      revealElements.forEach((element) => {
         if (element.getBoundingClientRect().top > window.innerHeight) {
           element.classList.add("will-reveal");
           revealObserver.observe(element);
         }
       });
+    const motionChanged = () => {
+      if (motion.matches) {
+        revealObserver.disconnect();
+        revealElements.forEach((element) =>
+          element.classList.add("is-visible"),
+        );
+      }
+    };
+    motion.addEventListener("change", motionChanged);
     return () => {
-      navObserver.disconnect();
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      motion.removeEventListener("change", motionChanged);
       revealObserver.disconnect();
     };
   }, []);
@@ -139,9 +174,17 @@ export function AgencySite() {
   }, [activeDialog]);
   function openBrief() {
     menuRef.current?.close();
-    setBrief((value) => ({ ...value, adBudget }));
     setActiveDialog("brief");
     briefRef.current?.showModal();
+  }
+  function openBudgetBrief() {
+    setBrief((value) => ({ ...value, adBudget }));
+    openBrief();
+  }
+  function updateBrief<K extends keyof Brief>(key: K, value: Brief[K]) {
+    setBrief((previous) => ({ ...previous, [key]: value }));
+    if (key in errors)
+      setErrors((previous) => ({ ...previous, [key]: undefined }));
   }
   function closeBrief() {
     briefRef.current?.close();
@@ -181,7 +224,10 @@ export function AgencySite() {
     }
     setOutput(formatBrief(brief));
     setCopyStatus("");
-    if (briefRef.current) briefRef.current.scrollTop = 0;
+    requestAnimationFrame(() => {
+      if (briefRef.current) briefRef.current.scrollTop = 0;
+      document.getElementById("brief-heading")?.focus({ preventScroll: true });
+    });
   }
   async function copyBrief() {
     try {
@@ -209,7 +255,7 @@ export function AgencySite() {
       <a className="skip-link" href="#main">
         Перейти к содержанию
       </a>
-      <header className="header">
+      <header className="header" ref={headerRef}>
         <div className="header-inner">
           <a
             href="#top"
@@ -262,11 +308,11 @@ export function AgencySite() {
           <div className="hero-grid">
             <div className="hero-copy">
               <h1>
-                Привлекаем
-                <br />
-                клиентов для
-                <br />
-                <span>вашего бизнеса.</span>
+                <span className="hero-line">Привлекаем </span>
+                <span className="hero-line">клиентов для </span>
+                <span className="hero-line hero-line-muted">
+                  вашего бизнеса.
+                </span>
               </h1>
               <p className="hero-description">
                 Разрабатываем рекламные стратегии, управляем трафиком и
@@ -284,7 +330,10 @@ export function AgencySite() {
                 </a>
               </div>
             </div>
-            <TrafficFlow />
+            <TrafficFlow
+              activeService={activeService}
+              onServiceChange={setActiveService}
+            />
           </div>
           <div className="hero-foot">
             <span>Работаем со средним бизнесом</span>
@@ -343,7 +392,7 @@ export function AgencySite() {
               className="service-tabs"
               role="tablist"
               aria-label="Рекламные направления"
-              aria-orientation="vertical"
+              aria-orientation={compact ? "horizontal" : "vertical"}
             >
               {services.map((item, index) => (
                 <button
@@ -503,7 +552,7 @@ export function AgencySite() {
                 выбранный бюджет и стоимость услуг агентства; это ориентир, а не
                 коммерческое предложение.
               </p>
-              <button className="button outline" onClick={openBrief}>
+              <button className="button outline" onClick={openBudgetBrief}>
                 Обсудить объём работ
                 <ArrowUpRight size={17} />
               </button>
@@ -629,7 +678,7 @@ export function AgencySite() {
             <X size={22} />
           </button>
           <span className="eyebrow">{agency.name} / ОБСУДИТЬ ПРОЕКТ</span>
-          <h2 id="brief-heading">
+          <h2 id="brief-heading" tabIndex={-1}>
             {output ? "Бриф готов." : "С чего начнём?"}
           </h2>
           {!output ? (
@@ -647,7 +696,7 @@ export function AgencySite() {
                     maxLength={100}
                     value={brief.name}
                     onChange={(event) =>
-                      setBrief({ ...brief, name: event.target.value })
+                      updateBrief("name", event.target.value)
                     }
                     aria-invalid={!!errors.name}
                     aria-describedby={errors.name ? "error-name" : undefined}
@@ -669,7 +718,7 @@ export function AgencySite() {
                     maxLength={250}
                     value={brief.business}
                     onChange={(event) =>
-                      setBrief({ ...brief, business: event.target.value })
+                      updateBrief("business", event.target.value)
                     }
                     aria-invalid={!!errors.business}
                     aria-describedby={
@@ -693,7 +742,7 @@ export function AgencySite() {
                     maxLength={3000}
                     value={brief.task}
                     onChange={(event) =>
-                      setBrief({ ...brief, task: event.target.value })
+                      updateBrief("task", event.target.value)
                     }
                     aria-invalid={!!errors.task}
                     aria-describedby={errors.task ? "error-task" : undefined}
@@ -740,10 +789,7 @@ export function AgencySite() {
                     step={1000}
                     value={brief.adBudget}
                     onChange={(event) =>
-                      setBrief({
-                        ...brief,
-                        adBudget: Number(event.target.value),
-                      })
+                      updateBrief("adBudget", Number(event.target.value))
                     }
                     aria-invalid={!!errors.adBudget}
                     aria-describedby={
