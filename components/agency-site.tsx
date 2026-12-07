@@ -184,6 +184,8 @@ export function AgencySite() {
   }
   function openBudgetBrief() {
     setBrief((value) => ({ ...value, adBudget }));
+    setOutput("");
+    setCopyStatus("");
     openBrief();
   }
   function updateBrief<K extends keyof Brief>(key: K, value: Brief[K]) {
