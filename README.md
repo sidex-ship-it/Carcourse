@@ -1,5 +1,7 @@
 # AGENCY
 
+Публичная версия: https://agency-studio.side-xronaldo.chatgpt.site
+
 Премиальный одностраничный сайт маркетингового агентства. Next.js App Router, React, TypeScript strict, Tailwind CSS, локальный Manrope, Canvas 2D и Lucide. Внешние ключи, база данных и аккаунты для запуска не нужны.
 
 ## Запуск и проверка
