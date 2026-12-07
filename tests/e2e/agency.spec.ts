@@ -1,0 +1,90 @@
+import { test, expect } from "@playwright/test";
+for (const width of [1440, 390])
+  test(`Основной сценарий ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 960 });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(
+      "Привлекаем",
+    );
+    await expect(
+      page.getByRole("button", { name: "Запустить визуализацию" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    if (width === 390) {
+      await page.getByRole("button", { name: "Открыть меню" }).click();
+      await expect(
+        page.getByRole("dialog", { name: "AGENCY", exact: true }),
+      ).toBeVisible();
+      await page
+        .getByRole("navigation", { name: "Мобильная навигация" })
+        .getByRole("link", { name: "Услуги" })
+        .click();
+      await expect(
+        page.getByRole("dialog", { name: "AGENCY", exact: true }),
+      ).not.toBeVisible();
+    }
+    await page.getByRole("tab", { name: /VK Реклама/ }).click();
+    await expect(page.getByRole("tabpanel")).toContainText("подбор аудиторий");
+    await page.getByRole("tab", { name: /VK Реклама/ }).press("ArrowDown");
+    await expect(page.getByRole("tabpanel")).toContainText(
+      "платформу Telegram",
+    );
+    await page.getByRole("tab", { name: /Telegram Ads/ }).press("End");
+    await expect(page.getByRole("tabpanel")).toContainText("Поиск блогеров");
+    await page
+      .getByRole("slider", { name: "Рекламный бюджет в месяц" })
+      .fill("200000");
+    await expect(page.locator(".budget-total")).toContainText("250");
+    await expect(page.locator(".budget-total")).toContainText("450");
+    await page.getByRole("button", { name: "Обсудить объём работ" }).click();
+    const dialog = page.getByRole("dialog", { name: "С чего начнём?" });
+    await expect(dialog).toBeVisible();
+    await expect(page.getByLabel("Рекламный бюджет, ₽ / месяц")).toHaveValue(
+      "200000",
+    );
+    await page.getByRole("button", { name: "Подготовить бриф" }).click();
+    await expect(
+      page.getByText("Укажите, как к вам обращаться."),
+    ).toBeVisible();
+    await page.getByLabel("Как к вам обращаться").fill("Иван");
+    await page.getByLabel("Компания или сайт").fill("Компания Тест");
+    await page
+      .getByLabel("Какая задача стоит перед бизнесом?")
+      .fill("Нужны целевые заявки в Москве");
+    await page.getByRole("checkbox", { name: "Яндекс Директ" }).check();
+    await page.getByRole("button", { name: "Подготовить бриф" }).click();
+    await expect(
+      page.getByRole("dialog", { name: "Бриф готов." }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Текст готового брифа")).toContainText(
+      "Нужны целевые заявки",
+    );
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Скачать .txt" }).click();
+    expect((await download).suggestedFilename()).toBe("agency-brief.txt");
+    await page.getByRole("button", { name: "Изменить бриф" }).click();
+    await expect(page.getByLabel("Как к вам обращаться")).toHaveValue("Иван");
+    await page.keyboard.press("Escape");
+    await expect(dialog).not.toBeVisible();
+    await expect(page.locator('a[href="https://t.me/username"]')).toHaveCount(
+      0,
+    );
+    await page.screenshot({
+      path: `test-results/agency-${width}.png`,
+      fullPage: true,
+    });
+    expect(errors).toEqual([]);
+  });
+test("Старые страницы отсутствуют", async ({ page }) => {
+  const response = await page.goto("/learn/piston-crank");
+  expect(response?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "Здесь пока ничего нет." }),
+  ).toBeVisible();
+});
