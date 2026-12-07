@@ -70,6 +70,9 @@ for (const width of [1440, 390])
     await expect(
       page.getByRole("dialog", { name: "Бриф готов." }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Бриф готов." }),
+    ).toBeFocused();
     await expect(page.getByLabel("Текст готового брифа")).toContainText(
       "Нужны целевые заявки",
     );

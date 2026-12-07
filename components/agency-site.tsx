@@ -172,6 +172,11 @@ export function AgencySite() {
       document.body.style.overflow = previous;
     };
   }, [activeDialog]);
+  useEffect(() => {
+    if (!output) return;
+    if (briefRef.current) briefRef.current.scrollTop = 0;
+    document.getElementById("brief-heading")?.focus({ preventScroll: true });
+  }, [output]);
   function openBrief() {
     menuRef.current?.close();
     setActiveDialog("brief");
@@ -224,10 +229,6 @@ export function AgencySite() {
     }
     setOutput(formatBrief(brief));
     setCopyStatus("");
-    requestAnimationFrame(() => {
-      if (briefRef.current) briefRef.current.scrollTop = 0;
-      document.getElementById("brief-heading")?.focus({ preventScroll: true });
-    });
   }
   async function copyBrief() {
     try {
