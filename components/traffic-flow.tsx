@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
+import { services } from "@/config/agency";
 export function TrafficFlow() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pointer = useRef({ x: 0, y: 0 });
@@ -44,11 +45,15 @@ export function TrafficFlow() {
       const cx = width * 0.69,
         cy = height * 0.49;
       const unit = Math.min(width, height);
-      // Four deliberate channels converge into one measurable system.
-      for (let lane = 0; lane < 8; lane++) {
+      // Configured channels converge into one measurable system.
+      const laneCount = services.length * 2;
+      for (let lane = 0; lane < laneCount; lane++) {
         const source = Math.floor(lane / 2),
-          startY = height * (0.18 + source * 0.21) + (lane % 2 ? 7 : -7);
-        const endY = cy + (lane - 3.5) * unit * 0.018;
+          startY =
+            height *
+              (0.18 + source * (0.63 / Math.max(services.length - 1, 1))) +
+            (lane % 2 ? 7 : -7);
+        const endY = cy + (lane - (laneCount - 1) / 2) * unit * 0.018;
         const startX = width * 0.04,
           endX = cx - unit * 0.105;
         const cp1 = {
@@ -218,17 +223,16 @@ export function TrafficFlow() {
         }}
       >
         <div className="traffic-inputs" aria-hidden="true">
-          <span>Я</span>
-          <span>vk</span>
-          <span>tg</span>
-          <span>in</span>
+          {services.map((service) => (
+            <span key={service.id}>{service.mark}</span>
+          ))}
         </div>
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label="Четыре рекламных канала соединяются в единую стратегию и поток обращений"
+          aria-label="Рекламные каналы соединяются в единую стратегию и поток обращений"
         >
-          Четыре канала → стратегия → обращения.
+          Рекламные каналы → стратегия → обращения.
         </canvas>
       </div>
       <div className="traffic-bottom">

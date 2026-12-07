@@ -509,6 +509,17 @@ export function AgencySite() {
               </button>
             </div>
           </div>
+          <aside
+            className="marketing-risk"
+            aria-labelledby="risk-heading"
+            data-reveal
+          >
+            <span className="eyebrow">ВАЖНО ПОНИМАТЬ</span>
+            <div>
+              <h3 id="risk-heading">{agency.marketingRisk.title}</h3>
+              <p>{agency.marketingRisk.text}</p>
+            </div>
+          </aside>
         </section>
         <section className="contact section-shell" id="contact">
           <div className="contact-top" data-reveal>

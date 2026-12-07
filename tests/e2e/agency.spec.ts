@@ -32,11 +32,11 @@ for (const width of [1440, 390])
     await page.getByRole("tab", { name: /VK Реклама/ }).click();
     await expect(page.getByRole("tabpanel")).toContainText("подбор аудиторий");
     await page.getByRole("tab", { name: /VK Реклама/ }).press("ArrowDown");
-    await expect(page.getByRole("tabpanel")).toContainText(
-      "платформу Telegram",
-    );
-    await page.getByRole("tab", { name: /Telegram Ads/ }).press("End");
     await expect(page.getByRole("tabpanel")).toContainText("Поиск блогеров");
+    await page.getByRole("tab", { name: /Influencer Marketing/ }).press("Home");
+    await expect(page.getByRole("tabpanel")).toContainText(
+      "Контекстная реклама",
+    );
     await page
       .getByRole("slider", { name: "Рекламный бюджет в месяц" })
       .fill("200000");

@@ -1926,3 +1926,79 @@ dialog::backdrop {
     font-size: clamp(72px, 22.5vw, 88px);
   }
 }
+.marketing-risk {
+  margin-top: 52px;
+  padding-top: 27px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 1fr 2.2fr;
+  gap: 70px;
+}
+.marketing-risk > .eyebrow {
+  color: var(--blue);
+  padding-top: 5px;
+}
+.marketing-risk h3 {
+  font-size: 23px;
+  letter-spacing: -0.03em;
+  line-height: 1.45;
+}
+.marketing-risk p {
+  font-size: 16px;
+  color: var(--muted);
+  line-height: 1.85;
+  margin-top: 12px;
+  max-width: 760px;
+}
+.contact-channel {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.contact-channel > a,
+.contact-handle {
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.25;
+  letter-spacing: -0.05em;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.contact-handle {
+  display: block;
+}
+.contact-channel > a > svg {
+  width: 24px;
+  height: 24px;
+}
+@media (max-width: 900px) {
+  .marketing-risk {
+    gap: 30px;
+    grid-template-columns: 1fr 2fr;
+  }
+}
+@media (max-width: 700px) {
+  .marketing-risk {
+    display: block;
+    margin-top: 35px;
+    padding-top: 24px;
+  }
+  .marketing-risk > .eyebrow {
+    margin-bottom: 18px;
+    padding: 0;
+  }
+  .marketing-risk h3 {
+    font-size: 22px;
+  }
+  .marketing-risk p {
+    font-size: 16px;
+  }
+  .contact-channel {
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .contact-channel > a,
+  .contact-handle {
+    font-size: 34px;
+  }
+}
