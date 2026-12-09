@@ -34,28 +34,6 @@ import {
   IntroductoryOffer,
   TransparencySection,
 } from "./commercial-sections";
-const principles = [
-  [
-    "Экономика до запуска",
-    "Разбираемся в продукте, маржинальности и допустимой стоимости привлечения клиента.",
-  ],
-  [
-    "Каналы под задачу",
-    "Выбираем площадки по аудитории и спросу, а не по привычному набору инструментов.",
-  ],
-  [
-    "Бюджет под контролем",
-    "Отдельно фиксируем рекламные расходы и стоимость нашей работы.",
-  ],
-  [
-    "Качество вместо объёма",
-    "Смотрим на обращения и их ценность для бизнеса, а не только на клики.",
-  ],
-  [
-    "Оптимизация как процесс",
-    "Проверяем гипотезы и перераспределяем вложения по результатам.",
-  ],
-];
 const steps = [
   [
     "Погружаемся",
@@ -360,38 +338,9 @@ export function AgencySite() {
             <span>
               Рекламный бюджет — от {rubles(agency.pricing.minimumAdBudget)}
             </span>
-            <a href="#agency" aria-label="Перейти к разделу об агентстве">
+            <a href="#services" aria-label="Перейти к разделу услуг">
               <ArrowDown size={18} />
             </a>
-          </div>
-        </section>
-        <section className="about section-shell" id="agency">
-          <div className="section-label" data-reveal>
-            <span className="eyebrow">АГЕНТСТВО</span>
-            <span className="small-note">
-              Не больше рекламы.
-              <br />
-              Больше смысла в каждом вложении.
-            </span>
-          </div>
-          <div className="about-main" data-reveal>
-            <h2>
-              Реклама должна
-              <br />
-              сходиться <span className="secondary-text">в экономике.</span>
-            </h2>
-            <p className="about-lead">
-              Для собственников и руководителей, которым важно понимать, куда
-              уходит бюджет и что он приносит бизнесу.
-            </p>
-            <div className="principles">
-              {principles.map(([title, text]) => (
-                <article key={title}>
-                  <h3>{title}</h3>
-                  <p>{text}</p>
-                </article>
-              ))}
-            </div>
           </div>
         </section>
         <section className="services section-shell" id="services">

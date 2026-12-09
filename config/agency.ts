@@ -37,7 +37,6 @@ export const agency = {
     ],
   },
   navigation: [
-    { id: "agency", label: "Агентство" },
     { id: "services", label: "Услуги" },
     { id: "approach", label: "Подход" },
     { id: "pricing", label: "Стоимость" },
