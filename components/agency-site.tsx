@@ -20,6 +20,7 @@ import {
 import { agency, services } from "@/config/agency";
 import {
   budgetRange,
+  discountedFee,
   formatBrief,
   rubles,
   telegramUrl,
@@ -28,6 +29,11 @@ import {
 } from "@/lib/brief";
 import { TrafficFlow } from "./traffic-flow";
 import { useMediaQuery } from "@/lib/use-media-query";
+import {
+  FAQSection,
+  IntroductoryOffer,
+  TransparencySection,
+} from "./commercial-sections";
 const principles = [
   [
     "Экономика до запуска",
@@ -258,6 +264,12 @@ export function AgencySite() {
       <a className="skip-link" href="#main">
         Перейти к содержанию
       </a>
+      <a className="promo-strip" href="#offer">
+        <span>{agency.promotion.strip}</span>
+        <span className="promo-strip-action">
+          Подробнее <ArrowUpRight size={15} aria-hidden="true" />
+        </span>
+      </a>
       <header className="header" ref={headerRef}>
         <div className="header-inner">
           <a
@@ -332,6 +344,11 @@ export function AgencySite() {
                   <ArrowDown size={16} />
                 </a>
               </div>
+              <a className="hero-offer-link" href="#offer">
+                <span>−{agency.promotion.discountPercent}%</span>
+                <span>На первый месяц сотрудничества</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </a>
             </div>
             <TrafficFlow
               activeService={activeService}
@@ -498,6 +515,8 @@ export function AgencySite() {
             </ol>
           </div>
         </section>
+        <TransparencySection />
+        <IntroductoryOffer onDiscuss={openBrief} />
         <section className="pricing section-shell" id="pricing">
           <div className="pricing-heading" data-reveal>
             <span className="eyebrow">СТОИМОСТЬ</span>
@@ -509,13 +528,32 @@ export function AgencySite() {
           </div>
           <div className="pricing-grid" data-reveal>
             <div className="agency-fee">
-              <span className="price-label">Работа агентства / месяц</span>
-              <div className="fee-value">
-                {agency.pricing.monthlyFeeMin / 1000}
-                <span>—</span>
-                {agency.pricing.monthlyFeeMax / 1000}
+              <span className="price-label">
+                Услуги агентства / первый месяц
+              </span>
+              <div className="fee-standard">
+                <span>Обычная стоимость / месяц</span>
+                <s>
+                  {rubles(agency.pricing.monthlyFeeMin)} —{" "}
+                  {rubles(agency.pricing.monthlyFeeMax)}
+                </s>
               </div>
-              <div className="fee-unit">тыс. ₽</div>
+              <div className="fee-value">
+                {discountedFee(agency.pricing.monthlyFeeMin) / 1000}
+                <span>—</span>
+                {discountedFee(agency.pricing.monthlyFeeMax) / 1000}
+              </div>
+              <div className="fee-unit">
+                тыс. ₽{" "}
+                <span className="fee-discount">
+                  −{agency.promotion.discountPercent}% ·{" "}
+                  {agency.promotion.audience.toLowerCase()}
+                </span>
+              </div>
+              <p className="fee-renewal">
+                Со второго месяца — {rubles(agency.pricing.monthlyFeeMin)} —{" "}
+                {rubles(agency.pricing.monthlyFeeMax)} / месяц.
+              </p>
               <p>
                 Стоимость зависит от объёма задач, числа каналов и рекламного
                 бюджета. Состав работ и условия фиксируем до запуска.
@@ -545,10 +583,38 @@ export function AgencySite() {
                 <span>{rubles(agency.pricing.maximumPlannerBudget)}</span>
               </div>
               <div className="budget-total" aria-live="polite">
-                <span>Общий ориентир / месяц</span>
+                <dl className="budget-breakdown">
+                  <div>
+                    <dt>Рекламный бюджет / без скидки</dt>
+                    <dd>{rubles(total.adBudget)}</dd>
+                  </div>
+                  <div>
+                    <dt>
+                      Услуги / первый месяц, −{agency.promotion.discountPercent}
+                      %
+                    </dt>
+                    <dd>
+                      {rubles(total.firstMonth.feeMinimum)} —{" "}
+                      {rubles(total.firstMonth.feeMaximum)}
+                    </dd>
+                  </div>
+                </dl>
+                <span>Итого / первый месяц</span>
                 <strong>
-                  {rubles(total.minimum)} — {rubles(total.maximum)}
+                  {rubles(total.firstMonth.minimum)} —{" "}
+                  {rubles(total.firstMonth.maximum)}
                 </strong>
+                <div className="budget-renewal">
+                  <span>Со второго месяца / услуги</span>
+                  <span>
+                    {rubles(total.standardFee.minimum)} —{" "}
+                    {rubles(total.standardFee.maximum)}
+                  </span>
+                  <span>Итого с рекламным бюджетом</span>
+                  <b>
+                    {rubles(total.minimum)} — {rubles(total.maximum)}
+                  </b>
+                </div>
               </div>
               <p>
                 Рекламный бюджет оплачивается отдельно. Диапазон включает
@@ -573,6 +639,7 @@ export function AgencySite() {
             </div>
           </aside>
         </section>
+        <FAQSection />
         <section className="contact section-shell" id="contact">
           <div className="contact-top" data-reveal>
             <span className="eyebrow">КОНТАКТЫ</span>
