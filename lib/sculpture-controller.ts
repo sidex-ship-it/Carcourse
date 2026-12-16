@@ -1,4 +1,5 @@
-import { createSculpture } from "./sculpture.mjs";
+import { createSculpture, posterMarkers } from "./sculpture.mjs";
+import { journey } from "@/config/agency";
 
 type Renderer = ReturnType<typeof createSculpture>;
 const channel = (index: number) => [0, 1, 2].map((n) => Number(index === n));
@@ -11,11 +12,38 @@ export const maxZoom = 1.8;
 export function createViewer(
   onMove: (changed: boolean) => void,
   onZoom: (value: number) => void,
+  onStage: (stage: number) => void,
+  onPause: () => void,
 ) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
   let host: HTMLDivElement | null = null;
   let scene: Renderer | undefined;
+  let stage = 0,
+    elapsed = 0,
+    focus = 0,
+    light = 0;
+  let guides: { path: SVGPathElement; dot: SVGCircleElement; start: string }[] =
+    [];
+  let fallback = posterMarkers(0);
+  const quarter = Math.PI / 2;
+  function chooseStage(next: number) {
+    stage = next;
+    elapsed = 0;
+    onStage(stage);
+    wake();
+  }
+  let points = fallback;
+  function project(projected: number[][]) {
+    points = projected;
+    guides.forEach(({ path, dot, start }, i) => {
+      const x = (points[i][0] * 500).toFixed(1),
+        y = (points[i][1] * 500).toFixed(1);
+      path.setAttribute("d", start + " L" + x + " " + y);
+      dot.setAttribute("cx", x);
+      dot.setAttribute("cy", y);
+    });
+  }
   let gl: WebGL2RenderingContext | null = null;
   let initialized = false;
   let visible = false,
@@ -37,7 +65,13 @@ export function createViewer(
     hoverX = 0,
     hoverY = 0;
   let reset: { x: number; y: number; progress: number } | null = null;
-  let drag: { id: number; x: number; y: number; time: number } | null = null;
+  let drag: {
+    id: number;
+    x: number;
+    y: number;
+    time: number;
+    moved: boolean;
+  } | null = null;
   let zoom = 1,
     targetZoom = 1,
     full = false;
@@ -73,8 +107,24 @@ export function createViewer(
         resize();
       }
     }
+    // The narrative advances on visible time, independently of the GPU speed.
+    if (playing && !drag) {
+      time += dt;
+      elapsed += last ? Math.min(0.5, (now - last) / 1000) : 0;
+      if (elapsed >= journey.secondsPerStep) chooseStage((stage + 1) % 4);
+    }
     last = now;
-    if (playing && !drag) time += dt;
+    // Travel the short way when switching between the last and first stages.
+    const delta = wrap(stage * quarter - focus);
+    const stepping = Math.abs(delta) > 0.001;
+    const ease = reduced ? 1 : 1 - Math.exp(-9 * dt);
+    focus = stepping ? focus + delta * ease : stage * quarter;
+    if ((playing && !drag) || stepping) {
+      const offset = playing
+        ? (elapsed / journey.secondsPerStep - 0.5) * 0.8
+        : 0;
+      light += wrap((stage + offset) * quarter - light) * ease;
+    }
     if (progress < 1) {
       progress = reduced ? 1 : Math.min(1, progress + dt / 0.95);
       const f = smooth(progress);
@@ -100,20 +150,33 @@ export function createViewer(
     if (Math.abs(targetZoom - zoom) < 0.001) zoom = targetZoom;
     if (scene && !gl?.isContextLost()) {
       const pulse = progress < 1 ? Math.sin(Math.PI * progress) * 0.16 : 0;
-      scene.render(weights, time, x + tiltX, y + tiltY, pulse, zoom);
+      const sweep = (2 * wrap(light - focus)) / quarter;
+      project(
+        scene.render(weights, {
+          phase: time,
+          x: x + tiltX,
+          y: y + tiltY,
+          z: pulse,
+          zoom,
+          step: focus / quarter,
+          sweep,
+        }),
+      );
       if (host.dataset.engine !== "webgl") host.dataset.engine = "webgl";
     } else {
       // The fallback is a real high-resolution render, rotated in its plane.
-      host.style.setProperty(
-        "--angle",
-        y + tiltY + Math.sin(time * 0.49) * 0.063 + "rad",
-      );
+      const angle = y + tiltY + Math.sin(time * 0.49) * 0.063;
+      const c = Math.cos(angle) * zoom,
+        s = Math.sin(angle) * zoom;
+      project(fallback.map(([u, v]) => [c * u - s * v, s * u + c * v]));
+      host.style.setProperty("--angle", angle + "rad");
       host.style.setProperty("--zoom", String(zoom));
       if (host.dataset.engine !== "poster") host.dataset.engine = "poster";
     }
     if (
       (playing && !drag) ||
       progress < 1 ||
+      stepping ||
       zoom !== targetZoom ||
       reset ||
       (!drag && Math.abs(vx) + Math.abs(vy) > 0.006) ||
@@ -128,6 +191,24 @@ export function createViewer(
     const w = host.clientWidth,
       h = host.clientHeight;
     if (!w || !h) return;
+    // The SVG and WebGL canvas share a centred square projection. Cache the
+    // endpoints on resize, keeping layout reads out of the animation loop.
+    const k = 1000 / Math.min(w, h);
+    const map =
+      host.parentElement!.querySelector<HTMLElement>("[data-stages]")!;
+    const halfWidth = (map.clientWidth * k) / 2;
+    const halfHeight = (map.clientHeight * k) / 2;
+    guides.forEach((g, i) => {
+      const side = i === 0 || i === 3 ? -1 : 1;
+      const edge = (i < 2 ? -1 : 1) * (halfHeight - 46 * k);
+      g.start =
+        "M" +
+        side * (halfWidth - 14 * k) +
+        " " +
+        edge +
+        " H" +
+        side * (halfWidth - 78 * k);
+    });
     // Supersample the bevels, but keep the maximum pixel budget finite.
     const ratio =
       Math.min(
@@ -200,7 +281,13 @@ export function createViewer(
     }
     if (drag || !e.isPrimary) return;
     host.setPointerCapture(e.pointerId);
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp };
+    drag = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      time: e.timeStamp,
+      moved: false,
+    };
     vx = vy = hoverX = hoverY = 0;
     reset = null;
   }
@@ -230,6 +317,9 @@ export function createViewer(
       return;
     }
     if (e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6)
+      return;
+    drag.moved = true;
     const rate = 4.5 / Math.min(host.clientWidth, host.clientHeight) / zoom;
     const dx = (e.clientY - drag.y) * rate;
     const dy = (e.clientX - drag.x) * rate;
@@ -247,6 +337,46 @@ export function createViewer(
     onMove(true);
     wake();
   }
+  function revealCaption() {
+    if (!host || full) return;
+    const figure = host.parentElement?.parentElement;
+    if (figure && figure.getBoundingClientRect().bottom > window.innerHeight) {
+      figure.scrollIntoView({
+        block: "nearest",
+        behavior: reduced ? "instant" : "smooth",
+      });
+    }
+  }
+  function inspect(next: number) {
+    onPause();
+    chooseStage(next);
+    revealCaption();
+  }
+  function pick(e: PointerEvent) {
+    if (!host) return;
+    const rect = host.getBoundingClientRect();
+    const u = (e.clientX - rect.left) / rect.width,
+      v = (e.clientY - rect.top) / rect.height;
+    if (u <= 0 || v <= 0 || u >= 1 || v >= 1) return;
+    const unit = Math.min(rect.width, rect.height) / 2;
+    const dx = (u - 0.5) * rect.width,
+      dy = (v - 0.5) * rect.height;
+    // The projected dots have a larger touch target. Elsewhere, select a
+    // surface by depth in WebGL or use the nearest marker on the poster.
+    const distances = points.map(([a, b]) =>
+      Math.hypot(dx - unit * a, dy - unit * b),
+    );
+    const distance = Math.min(...distances);
+    if (
+      (!scene && distance < unit * 0.43) ||
+      (host.parentElement?.dataset.exploring !== "true" && distance < 22)
+    ) {
+      inspect(distances.indexOf(distance));
+      return;
+    }
+    const hit = scene?.pick(u, v) ?? -1;
+    if (hit >= 0) inspect(hit);
+  }
   function up(e: PointerEvent) {
     if (pinch && (pinch.id === e.pointerId || drag?.id === e.pointerId)) {
       pinch = null;
@@ -255,6 +385,12 @@ export function createViewer(
       return;
     }
     if (!drag || drag.id !== e.pointerId) return;
+    if (
+      !drag.moved &&
+      e.type === "pointerup" &&
+      Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6
+    )
+      pick(e);
     if (e.type === "pointercancel" || e.timeStamp - drag.time > 85) vx = vy = 0;
     drag = null;
     wake();
@@ -325,12 +461,21 @@ export function createViewer(
     delete host.dataset.engine;
     canvas.remove();
     host = null;
+    guides = [];
   }
 
   return {
     mount(container: HTMLDivElement) {
       detach();
       host = container;
+      guides = Array.from(
+        host.parentElement!.querySelectorAll<SVGGElement>("[data-leader]"),
+        (node) => ({
+          path: node.querySelector("path")!,
+          dot: node.querySelector("circle")!,
+          start: "",
+        }),
+      );
       full = !!host.closest("dialog");
       if (!full) {
         zoom = targetZoom = 1;
@@ -363,6 +508,8 @@ export function createViewer(
     },
     select(index: number) {
       if (target[index] === 1) return;
+      fallback = posterMarkers(index);
+      if (playing) chooseStage(0);
       start = weights;
       target = channel(index);
       progress = visible && !reduced ? 0 : 1;
@@ -371,6 +518,7 @@ export function createViewer(
     },
     home,
     zoomTo,
+    inspect,
     dispose() {
       detach();
       canvas.removeEventListener("webglcontextlost", lost);

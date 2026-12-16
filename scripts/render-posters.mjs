@@ -12,19 +12,21 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage();
-  await page.addScriptTag({
-    content: source.replace(
-      "export function createSculpture",
-      "window.createSculpture = function",
-    ),
-  });
+  const moduleUrl =
+    "data:text/javascript;base64," + Buffer.from(source).toString("base64");
+  await page.evaluate(async (url) => {
+    window.createSculpture = (await import(url)).createSculpture;
+  }, moduleUrl);
   for (let i = 0; i < 3; i++) {
     const url = await page.evaluate((mode) => {
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = 2048;
       const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
       const model = window.createSculpture(gl);
-      model.render([0, 1, 2].map((n) => Number(n === mode)));
+      model.render(
+        [0, 1, 2].map((n) => Number(n === mode)),
+        { highlight: false },
+      );
       const result = canvas.toDataURL();
       model.dispose();
       gl.getExtension("WEBGL_lose_context")?.loseContext();

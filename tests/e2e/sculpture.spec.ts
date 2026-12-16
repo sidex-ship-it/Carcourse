@@ -1,3 +1,4 @@
+import { services } from "../../config/agency";
 import { test, expect } from "./fixture";
 
 test.use({
@@ -130,6 +131,29 @@ test("Резервные изображения при отсутствии WebG
   await model.press("ArrowRight");
   await page.getByRole("button", { name: "Сбросить вид" }).click();
   await expect(model).toBeFocused();
+
+  // All twelve explanations remain available without GPU acceleration.
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.getByRole("button", { name: "Развернуть модель" }).click();
+  const dialog = page.getByRole("dialog", { name: "Просмотр 3D-модели" });
+  const buttons = dialog
+    .getByRole("group", { name: "Этапы пути к заявке" })
+    .getByRole("button");
+  const caption = dialog.locator("#expanded-step");
+  for (const service of services) {
+    await dialog
+      .getByRole("button", { name: "Выделить " + service.name })
+      .click();
+    for (const [index, step] of service.path.entries()) {
+      await buttons.nth(index).click();
+      await expect(buttons.nth(index)).toHaveAttribute("aria-pressed", "true");
+      await expect(caption).toContainText(step.text);
+      await expect(caption).toBeInViewport({ ratio: 1 });
+    }
+  }
+  await expect(
+    dialog.getByRole("button", { name: "Выделить Яндекс Директ" }),
+  ).toBeInViewport({ ratio: 1 });
 });
 
 test.describe("Сенсорный экран", () => {
@@ -206,4 +230,70 @@ test("Плавная смена формы с прерыванием перех�
     .click();
   await expect.poll(weights, { timeout: 20000 }).toEqual([0, 0, 1]);
   await expect(page.getByRole("tabpanel")).toContainText("Поиск блогеров");
+});
+
+test("Выбор сектора на пластине, по метке и с клавиатуры", async ({ page }) => {
+  test.setTimeout(80000);
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.goto("/");
+  const model = page.getByRole("group", { name: /^Интерактивная модель/ });
+  await expect(model).toHaveAttribute("data-engine", "webgl");
+  const stages = page
+    .getByRole("group", { name: "Этапы пути к заявке" })
+    .getByRole("button");
+  const caption = page.locator("#inline-step");
+  await expect(stages).toHaveCount(4);
+  await expect(stages.nth(0)).toHaveAttribute("aria-pressed", "true");
+  const box = await model.boundingBox();
+  if (!box) throw Error("Нет модели");
+  const r = Math.min(box.width, box.height) / 2;
+  // Tap the front fin, away from the much smaller circular marker.
+  await page.mouse.click(
+    box.x + box.width / 2 - 0.58 * r,
+    box.y + box.height / 2 + 0.56 * r,
+  );
+  await expect(stages.nth(3)).toHaveAttribute("aria-pressed", "true");
+  await expect(caption).toContainText("лишь клики");
+  await stages.nth(3).press("ArrowRight");
+  await expect(stages.nth(0)).toBeFocused();
+  await expect(caption).toContainText("своими руками");
+  const dot = await page.locator("[data-leader] circle").nth(2).boundingBox();
+  if (!dot) throw Error("Нет метки третьего этапа");
+  await page.mouse.click(dot.x + dot.width / 2, dot.y + dot.height / 2);
+  await expect(stages.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await expect(caption).toContainText("по метке", { ignoreCase: true });
+  await page.getByRole("button", { name: "Выделить VK Реклама" }).click();
+  await expect(caption).toContainText("форме VK");
+  await page
+    .getByRole("button", { name: "Выделить Influencer Marketing" })
+    .click();
+  await expect(caption).toContainText("Зритель заказывает");
+  await stages.nth(1).click();
+  await expect(caption).toContainText("Блогер показывает");
+  await page.screenshot({ path: "test-results/journey-influence.png" });
+});
+
+test("Путь к заявке автоматически движется, выбор этапа его останавливает", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/");
+  const model = page.getByRole("group", { name: /^Интерактивная модель/ });
+  await model.scrollIntoViewIfNeeded();
+  await expect(model).toHaveAttribute("data-engine", "webgl");
+  await page.getByRole("button", { name: "Запустить визуализацию" }).click();
+  const stages = page
+    .getByRole("group", { name: "Этапы пути к заявке" })
+    .getByRole("button");
+  await expect(stages.nth(1)).toHaveAttribute("aria-pressed", "true", {
+    timeout: 30000,
+  });
+  await stages.nth(2).click();
+  await expect(
+    page.getByRole("button", { name: "Запустить визуализацию" }),
+  ).toBeVisible();
+  await expect(stages.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#inline-step")).toBeInViewport();
+  await page.screenshot({ path: "test-results/journey-mobile.png" });
 });
