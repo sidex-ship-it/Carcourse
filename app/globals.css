@@ -304,80 +304,6 @@ svg {
   color: var(--ink);
   padding: 5px;
 }
-.traffic-visual {
-  margin: 7px -17px 0 12px;
-  min-width: 0;
-  position: relative;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-.traffic-labels {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 58px 0 27px;
-  color: #8b8d8c;
-  font-family: monospace;
-  font-size: 9px;
-  letter-spacing: 0.03em;
-}
-.traffic-canvas-wrap {
-  position: relative;
-  height: 360px;
-  touch-action: pan-y;
-}
-.traffic-canvas-wrap canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: pan-y;
-}
-.traffic-inputs {
-  position: absolute;
-  inset: 0;
-  left: -4px;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 69%;
-  top: 15.5%;
-  font-size: 9px;
-  font-weight: 700;
-  color: #5a5d64;
-}
-.traffic-inputs span {
-  width: 24px;
-  height: 24px;
-  display: grid;
-  place-items: center;
-  background: var(--paper);
-  border: 1px solid #d5d7d9;
-  border-radius: 3px;
-}
-.traffic-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 22px 0 27px;
-  border-top: 1px solid var(--line);
-  padding-top: 17px;
-  font-size: 9px;
-  color: #7a7d80;
-  gap: 15px;
-}
-.traffic-bottom button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: transparent;
-  border: 0;
-  color: #7a7d80;
-  padding: 5px;
-  font-size: 9px;
-  min-width: 65px;
-}
 .about {
   display: grid;
   grid-template-columns: 1fr 2.2fr;
@@ -1133,9 +1059,6 @@ dialog::backdrop {
     padding-top: 75px;
     padding-bottom: 85px;
   }
-  .traffic-canvas-wrap {
-    height: 410px;
-  }
   .hero-description {
     font-size: 16px;
     max-width: 465px;
@@ -1169,19 +1092,6 @@ dialog::backdrop {
   .hero-description {
     font-size: 16px;
     max-width: 375px;
-  }
-  .traffic-visual {
-    margin-left: 10px;
-    margin-right: -10px;
-  }
-  .traffic-canvas-wrap {
-    height: 320px;
-  }
-  .traffic-labels {
-    padding-right: 30px;
-  }
-  .traffic-bottom {
-    font-size: 8px;
   }
   .about {
     gap: 40px;
@@ -1248,16 +1158,6 @@ dialog::backdrop {
   }
   .hero-grid {
     grid-template-columns: 1.2fr 1fr;
-  }
-  .traffic-canvas-wrap {
-    height: 290px;
-  }
-  .traffic-labels {
-    font-size: 8px;
-  }
-  .traffic-bottom > span {
-    max-width: 100px;
-    line-height: 1.7;
   }
   .hero-actions {
     gap: 20px;
@@ -1428,39 +1328,6 @@ dialog::backdrop {
   .quiet-link {
     font-size: 11px;
     gap: 13px;
-  }
-  .traffic-visual {
-    margin: 45px 2px 0 3px;
-  }
-  .traffic-canvas-wrap {
-    height: 265px;
-  }
-  .traffic-labels {
-    padding-left: 27px;
-    padding-right: 45px;
-    font-size: 8px;
-  }
-  .traffic-inputs {
-    left: -2px;
-    font-size: 8px;
-    top: 15%;
-    height: 70%;
-  }
-  .traffic-inputs span {
-    width: 23px;
-    height: 23px;
-  }
-  .traffic-bottom {
-    margin: 0 7px 0 27px;
-    font-size: 8px;
-    padding-top: 12px;
-  }
-  .traffic-bottom > span {
-    max-width: none;
-  }
-  .traffic-bottom button {
-    font-size: 9px;
-    min-height: 35px;
   }
   .hero-foot {
     font-size: 8px;
@@ -2103,89 +1970,6 @@ dialog::backdrop {
 .hero-actions {
   gap: 31px;
 }
-.traffic-visual {
-  margin-left: 18px;
-  margin-right: -10px;
-}
-.traffic-canvas-wrap {
-  height: 400px;
-}
-.traffic-labels {
-  font-size: 10px;
-  letter-spacing: 0.04em;
-}
-.traffic-inputs {
-  top: calc(18% - 17px);
-  bottom: calc(19% - 17px);
-  height: auto;
-  left: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-.traffic-inputs > button {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  pointer-events: auto;
-  font-size: 12px;
-  line-height: 1;
-  font-weight: 650;
-  letter-spacing: -0.03em;
-  color: #717780;
-  background: var(--paper);
-  border: 1px solid #d5d9df;
-  border-radius: 3px;
-  transition:
-    color 0.25s ease,
-    border-color 0.25s ease,
-    transform 0.3s var(--ease-out),
-    background 0.25s ease;
-}
-.traffic-inputs > button:hover {
-  transform: scale(1.07);
-  border-color: #9ca8d8;
-}
-.traffic-inputs > button[aria-pressed="true"] {
-  color: var(--blue);
-  border-color: #2438e87a;
-  background: #f0f1fc;
-}
-.traffic-static {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.traffic-bottom {
-  min-height: 53px;
-  font-size: 11px;
-  gap: 15px;
-}
-.traffic-bottom button {
-  font-size: 11px;
-  min-height: 40px;
-  padding: 8px;
-  white-space: nowrap;
-  transition: color 0.2s;
-}
-.traffic-bottom button:hover {
-  color: var(--ink);
-}
-.traffic-caption {
-  font-size: 11px;
-  color: #444d63;
-  line-height: 1.6;
-  animation: caption-in 0.35s var(--ease-out);
-}
-.traffic-caption > span {
-  display: block;
-  font-size: 10px;
-  color: #7a7d80;
-}
-.traffic-bottom > span {
-  max-width: none;
-}
 .section-label > .eyebrow,
 .section-heading > .eyebrow,
 .pricing-heading > .eyebrow,
@@ -2441,16 +2225,6 @@ dialog::backdrop {
     background: #10101000;
   }
 }
-@keyframes caption-in {
-  from {
-    opacity: 0;
-    transform: translateY(3px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 @keyframes menu-link-in {
   from {
     opacity: 0;
@@ -2492,15 +2266,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 1150px) {
-  .traffic-canvas-wrap {
-    height: 350px;
-  }
-  .traffic-caption {
-    font-size: 10px;
-  }
-  .traffic-caption > span {
-    font-size: 9px;
-  }
   .service-panel {
     padding: 30px 28px;
   }
@@ -2513,22 +2278,6 @@ dialog::backdrop {
   }
 }
 @media (max-width: 900px) {
-  .traffic-canvas-wrap {
-    height: 310px;
-  }
-  .traffic-visual {
-    margin-left: 10px;
-  }
-  .traffic-bottom {
-    margin-left: 22px;
-    margin-right: 8px;
-  }
-  .traffic-caption > span {
-    display: none;
-  }
-  .traffic-bottom button {
-    font-size: 10px;
-  }
   .marketing-risk {
     gap: 30px;
   }
@@ -2573,46 +2322,6 @@ dialog::backdrop {
   .hero-foot > span {
     flex: 1;
     max-width: none !important;
-  }
-  .traffic-visual {
-    margin: 43px 0 0;
-  }
-  .traffic-canvas-wrap {
-    height: 285px;
-  }
-  .traffic-labels {
-    padding-left: 42px;
-    padding-right: 22px;
-    font-size: 10px;
-  }
-  .traffic-inputs {
-    top: calc(18% - 18px);
-    bottom: calc(19% - 18px);
-    left: 0;
-  }
-  .traffic-inputs > button {
-    width: 36px;
-    height: 36px;
-    font-size: 12px;
-  }
-  .traffic-bottom {
-    margin-left: 0;
-    margin-right: 0;
-    min-height: 56px;
-    padding-top: 12px;
-    gap: 15px;
-  }
-  .traffic-caption {
-    font-size: 11px;
-  }
-  .traffic-caption > span {
-    display: block;
-    font-size: 10px;
-  }
-  .traffic-bottom button {
-    font-size: 11px;
-    min-width: 76px;
-    min-height: 44px;
   }
   .section-label {
     margin-bottom: 27px;
@@ -2861,9 +2570,6 @@ dialog::backdrop {
     font-size: 12px;
     gap: 9px;
   }
-  .traffic-caption > span {
-    font-size: 9px;
-  }
   .service-tabs > button > span:nth-child(2) {
     font-size: 12.5px;
   }
@@ -2891,7 +2597,6 @@ dialog::backdrop {
   .hero-description,
   .hero-actions,
   .traffic-visual,
-  .traffic-caption,
   .service-panel,
   .menu-dialog[open] nav > a {
     animation: none !important;
@@ -2901,8 +2606,7 @@ dialog::backdrop {
   .header-cta:hover > svg,
   .button:hover > svg,
   .wordmark:hover > svg,
-  .quiet-link:hover > svg,
-  .traffic-inputs > button:hover {
+  .quiet-link:hover > svg {
     transform: none;
   }
 }
@@ -2923,17 +2627,6 @@ dialog::backdrop {
     max-width: 560px;
     font-size: 17px;
   }
-  .traffic-visual {
-    margin: 40px auto 0;
-    width: min(620px, 100%);
-  }
-  .traffic-canvas-wrap {
-    height: 350px;
-  }
-  .traffic-caption > span {
-    display: block;
-    font-size: 10px;
-  }
 }
 @media (max-width: 1000px) {
   .desktop-nav {
@@ -2950,19 +2643,6 @@ dialog::backdrop {
   .header-cta {
     margin-left: auto;
   }
-}
-.traffic-inputs > button {
-  position: relative;
-}
-.traffic-inputs > button::before {
-  content: "";
-  position: absolute;
-  inset: -5px;
-}
-.traffic-static-label {
-  font-size: 10px;
-  color: var(--muted);
-  white-space: nowrap;
 }
 .mobile-toggle {
   min-width: 44px;

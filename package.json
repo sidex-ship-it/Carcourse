@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:static": "AGENCY_STATIC=1 playwright test --workers=1",
+    "render:posters": "node scripts/render-posters.mjs",
     "build:static": "STATIC_EXPORT=1 next build"
   },
   "dependencies": {

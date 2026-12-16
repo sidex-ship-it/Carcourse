@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixture";
 for (const width of [1440, 390])
   test(`Основной сценарий ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 960 });

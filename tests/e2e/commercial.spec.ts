@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixture";
 
 for (const width of [320, 390, 768, 1440]) {
   test(`Акция, прозрачность и FAQ — ${width}`, async ({ page }) => {
