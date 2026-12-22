@@ -2,24 +2,8 @@
 import { useState } from "react";
 import { rubles } from "@/lib/brief";
 
-const channels = [
-  {
-    name: "VK Реклама",
-    spend: 24000,
-    reach: 32000,
-    views: 60000,
-    clicks: 1200,
-    leads: 30,
-  },
-  {
-    name: "Яндекс Директ",
-    spend: 36000,
-    reach: 19000,
-    views: 40000,
-    clicks: 900,
-    leads: 45,
-  },
-];
+import { channels } from "@/lib/model-data";
+import { Funnel } from "./funnel";
 const metrics = [
   ["Выполненные работы и распределение бюджета", "01"],
   ["Охват, показы, переходы и стоимость клика", "02"],
@@ -33,85 +17,89 @@ export function Report() {
   const data = channels[active];
   const total = channels.reduce((sum, c) => sum + c.spend, 0);
   return (
-    <section id="analytics" className="section-shell chapter spread">
-      <div data-reveal>
-        <span className="kicker">04 / Прозрачность и аналитика</span>
-        <h2>
-          <span>Вы знаете,</span> <span>за что платите.</span>
-        </h2>
-        <p className="lead">
-          В конце каждого месяца вы получаете презентацию о проделанной работе.
-        </p>
-        <ul className="includes">
-          {metrics.map(([line, id]) => (
-            <li key={id}>{line}</li>
-          ))}
-        </ul>
-      </div>
-      <figure className="report" data-reveal>
-        <figcaption>
-          Пример отчёта за месяц <span>Условные данные</span>
-        </figcaption>
-        <div className="reportTabs">
-          {channels.map((c, i) => (
-            <button
-              key={c.name}
-              aria-pressed={active === i}
-              onClick={() => select(i)}
-            >
-              {c.name}
-            </button>
-          ))}
+    <section id="analytics" className="section-shell chapter">
+      <div className="spread">
+        <div data-reveal>
+          <span className="kicker">04 / Прозрачность и аналитика</span>
+          <h2>
+            <span>Вы знаете,</span> <span>за что платите.</span>
+          </h2>
+          <p className="lead">
+            В конце каждого месяца вы получаете презентацию о проделанной
+            работе.
+          </p>
+          <ul className="includes">
+            {metrics.map(([line, id]) => (
+              <li key={id}>{line}</li>
+            ))}
+          </ul>
         </div>
-        <div aria-live="polite">
-          <div className="share">
-            <div>
-              Доля бюджета
-              <strong key={active}>{(data.spend / total) * 100}%</strong>
-              {rubles(data.spend)} из {rubles(total)}
-            </div>
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-              <g fill="none" strokeWidth="14" transform="rotate(-90 60 60)">
-                <circle cx="60" cy="60" r="51" stroke="#e2e2e0" />
+        <figure className="report" data-reveal>
+          <figcaption>
+            Пример отчёта за месяц <span>Условные данные</span>
+          </figcaption>
+          <div className="reportTabs">
+            {channels.map((c, i) => (
+              <button
+                key={c.name}
+                aria-pressed={active === i}
+                onClick={() => select(i)}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <div aria-live="polite">
+            <div className="share">
+              <div>
+                Доля бюджета
+                <strong key={active}>{(data.spend / total) * 100}%</strong>
+                {rubles(data.spend)} из {rubles(total)}
+              </div>
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <g fill="none" strokeWidth="14" transform="rotate(-90 60 60)">
+                  <circle cx="60" cy="60" r="51" stroke="#e2e2e0" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="51"
+                    stroke="currentColor"
+                    pathLength="100"
+                    strokeDasharray="100"
+                    strokeDashoffset={100 - (data.spend / total) * 100}
+                  />
+                </g>
                 <circle
                   cx="60"
                   cy="60"
                   r="51"
-                  stroke="currentColor"
+                  fill="none"
+                  stroke="white"
+                  strokeWidth="16"
                   pathLength="100"
-                  strokeDasharray="100"
-                  strokeDashoffset={100 - (data.spend / total) * 100}
+                  strokeDasharray=".22 1.78"
                 />
-              </g>
-              <circle
-                cx="60"
-                cy="60"
-                r="51"
-                fill="none"
-                stroke="white"
-                strokeWidth="16"
-                pathLength="100"
-                strokeDasharray=".22 1.78"
-              />
-            </svg>
+              </svg>
+            </div>
+            <dl>
+              {[
+                ["Охват", number.format(data.reach)],
+                ["Показы", number.format(data.views)],
+                ["Переходы", number.format(data.clicks)],
+                ["Стоимость клика", rubles(data.spend / data.clicks)],
+                ["Заявки", data.leads],
+                ["Стоимость заявки", rubles(data.spend / data.leads)],
+              ].map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <dl>
-            {[
-              ["Охват", number.format(data.reach)],
-              ["Показы", number.format(data.views)],
-              ["Переходы", number.format(data.clicks)],
-              ["Стоимость клика", rubles(data.spend / data.clicks)],
-              ["Заявки", data.leads],
-              ["Стоимость заявки", rubles(data.spend / data.leads)],
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </figure>
+        </figure>
+      </div>
+      <Funnel channel={active} onChannel={select} />
     </section>
   );
 }

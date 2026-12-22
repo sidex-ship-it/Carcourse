@@ -33,7 +33,9 @@ describe("Бриф и бюджет", () => {
   });
   it("позволяет обсудить бюджет без минимальной суммы", () => {
     expect(validateBrief({ ...valid, adBudget: 1000 })).toEqual({});
-    expect(formatBrief({ ...valid, adBudget: 0 })).toContain("Обсудить вместе");
+    expect(formatBrief({ ...valid, adBudget: null })).toContain(
+      "Обсудить вместе",
+    );
   });
   it("сохраняет введённые данные в готовом тексте, не сообщает об отправке", () => {
     const text = formatBrief(valid);

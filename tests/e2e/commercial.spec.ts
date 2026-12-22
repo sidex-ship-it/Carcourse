@@ -1,7 +1,7 @@
 import { test, expect } from "./fixture";
 test("Демонстрационный отчёт и актуальные условия", async ({ page }) => {
   await page.goto("/");
-  const report = page.locator("#analytics");
+  const report = page.locator("#analytics .report");
   await expect(report).toContainText("Условные данные");
   await expect(report.locator("strong")).toHaveText("40%");
   await report.getByRole("button", { name: "Яндекс Директ" }).click();

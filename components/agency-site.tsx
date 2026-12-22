@@ -26,6 +26,7 @@ import {
 } from "@/lib/brief";
 import { TrafficFlow } from "./traffic-flow";
 import { Report } from "./commercial-sections";
+import { BudgetModel } from "./budget-model";
 const steps = [
   "Знакомимся с брендом и уточняем цели.",
   "Анализируем продукт, рынок и целевую аудиторию.",
@@ -50,7 +51,7 @@ export function AgencySite() {
     business: "",
     task: "",
     channels: [],
-    adBudget: 0,
+    adBudget: null,
   });
   const [errors, setErrors] = useState<ReturnType<typeof validateBrief>>({});
   const [output, setOutput] = useState(""),
@@ -188,7 +189,7 @@ export function AgencySite() {
       );
       return;
     }
-    setOutput(formatBrief(brief) + (plan ? "\n\nПакет — " + plan : ""));
+    setOutput(formatBrief(brief, plan));
     setCopyStatus("");
   }
   async function copyBrief() {
@@ -403,6 +404,13 @@ export function AgencySite() {
               </button>
             </article>
           </div>
+          <BudgetModel
+            apply={(adBudget) => {
+              setBrief((prev) => ({ ...prev, adBudget }));
+              setErrors({});
+              choosePackage("Основной");
+            }}
+          />
           <aside className="terms" data-reveal>
             <p>
               {rubles(agency.pricing.monthlyFee)} — стоимость ежемесячных услуг
@@ -631,10 +639,15 @@ export function AgencySite() {
                     type="number"
                     min={0}
                     step={1}
-                    value={brief.adBudget || ""}
+                    value={brief.adBudget ?? ""}
                     placeholder="Обсудить вместе"
                     onChange={(event) =>
-                      updateBrief("adBudget", Number(event.target.value))
+                      updateBrief(
+                        "adBudget",
+                        event.target.value === ""
+                          ? null
+                          : Number(event.target.value),
+                      )
                     }
                     aria-invalid={!!errors.adBudget}
                     aria-describedby={
