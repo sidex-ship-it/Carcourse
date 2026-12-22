@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/manrope";
 import { agency } from "@/config/agency";
 import "./globals.css";
+import "@/components/brand.css";
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL ||
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   applicationName: agency.name,
   icons: { icon: "/icon.svg" },
   openGraph: {
-    title: `${agency.name} — трафик, стратегия, влияние`,
+    title: `${agency.name} — маркетинг для брендов`,
     description: agency.description,
     locale: "ru_RU",
     type: "website",

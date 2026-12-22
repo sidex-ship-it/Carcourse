@@ -10,7 +10,6 @@ import {
   ArrowUpRight,
   ArrowDown,
   Plus,
-  Minus,
   X,
   Menu,
   Check,
@@ -19,8 +18,6 @@ import {
 } from "lucide-react";
 import { agency, services } from "@/config/agency";
 import {
-  budgetRange,
-  discountedFee,
   formatBrief,
   rubles,
   telegramUrl,
@@ -28,40 +25,20 @@ import {
   type Brief,
 } from "@/lib/brief";
 import { TrafficFlow } from "./traffic-flow";
-import { useMediaQuery } from "@/lib/use-media-query";
-import {
-  FAQSection,
-  IntroductoryOffer,
-  TransparencySection,
-} from "./commercial-sections";
+import { Report } from "./commercial-sections";
 const steps = [
-  [
-    "Погружаемся",
-    "Продукт, аудитория, география, экономика и текущий путь клиента.",
-  ],
-  [
-    "Собираем стратегию",
-    "Приоритетные каналы, рекламные гипотезы, бюджет и критерии оценки.",
-  ],
-  [
-    "Запускаем и проверяем",
-    "Настройка аналитики, первые кампании, креативы и интеграции.",
-  ],
-  [
-    "Разбираем результат",
-    "Сопоставляем расходы, обращения и данные о качестве заявок.",
-  ],
-  [
-    "Улучшаем систему",
-    "Корректируем аудитории и сообщения. Усиливаем работающие связки.",
-  ],
+  "Знакомимся с брендом и уточняем цели.",
+  "Анализируем продукт, рынок и целевую аудиторию.",
+  "Готовим подробный план продвижения на 1–2 месяца.",
+  "Согласовываем стратегию, рекламные каналы и бюджет.",
+  "Запускаем и оптимизируем рекламные кампании.",
+  "Изучаем результаты и корректируем стратегию.",
 ];
 export function AgencySite() {
   const [activeSection, setActiveSection] = useState("");
-  const compact = useMediaQuery("(max-width: 700px)");
   const headerRef = useRef<HTMLElement>(null);
   const [activeService, setActiveService] = useState(0);
-  const [adBudget, setAdBudget] = useState(agency.pricing.minimumAdBudget);
+  const [plan, setPlan] = useState("");
   const [activeDialog, setActiveDialog] = useState<"menu" | "brief" | null>(
     null,
   );
@@ -73,13 +50,12 @@ export function AgencySite() {
     business: "",
     task: "",
     channels: [],
-    adBudget: agency.pricing.minimumAdBudget,
+    adBudget: 0,
   });
   const [errors, setErrors] = useState<ReturnType<typeof validateBrief>>({});
   const [output, setOutput] = useState(""),
     [copyStatus, setCopyStatus] = useState("");
-  const total = budgetRange(adBudget),
-    contact = telegramUrl(agency.telegram.username);
+  const contact = telegramUrl(agency.telegram.username);
   useEffect(() => {
     const sections = agency.navigation
       .map((item) => document.getElementById(item.id))
@@ -166,10 +142,9 @@ export function AgencySite() {
     setActiveDialog("brief");
     briefRef.current?.showModal();
   }
-  function openBudgetBrief() {
-    setBrief((value) => ({ ...value, adBudget }));
+  function choosePackage(value: string) {
+    setPlan(value);
     setOutput("");
-    setCopyStatus("");
     openBrief();
   }
   function updateBrief<K extends keyof Brief>(key: K, value: Brief[K]) {
@@ -213,7 +188,7 @@ export function AgencySite() {
       );
       return;
     }
-    setOutput(formatBrief(brief));
+    setOutput(formatBrief(brief) + (plan ? "\n\nПакет — " + plan : ""));
     setCopyStatus("");
   }
   async function copyBrief() {
@@ -236,17 +211,10 @@ export function AgencySite() {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const service = services[activeService];
   return (
     <>
       <a className="skip-link" href="#main">
         Перейти к содержанию
-      </a>
-      <a className="promo-strip" href="#offer">
-        <span>{agency.promotion.strip}</span>
-        <span className="promo-strip-action">
-          Подробнее <ArrowUpRight size={15} aria-hidden="true" />
-        </span>
       </a>
       <header className="header" ref={headerRef}>
         <div className="header-inner">
@@ -293,336 +261,187 @@ export function AgencySite() {
       <main id="main">
         <section className="hero section-shell" id="top">
           <div className="hero-topline">
-            <span className="eyebrow">НЕЗАВИСИМОЕ МАРКЕТИНГОВОЕ АГЕНТСТВО</span>
-            <span className="hero-region">
-              Стратегия и трафик / {agency.geography}
-            </span>
+            <span className="eyebrow">01 / МАРКЕТИНГОВОЕ АГЕНТСТВО</span>
+            <span className="hero-region">Рынок / {agency.geography}</span>
           </div>
           <div className="hero-grid">
             <div className="hero-copy">
               <h1>
-                <span className="hero-line">Привлекаем </span>
-                <span className="hero-line">клиентов для </span>
-                <span className="hero-line hero-line-muted">
-                  вашего бизнеса.
-                </span>
+                <span className="hero-line">Мы делаем </span>
+                <span className="hero-line">маркетинг </span>
+                <span className="hero-line hero-line-muted">для брендов.</span>
               </h1>
               <p className="hero-description">
-                Разрабатываем рекламные стратегии, управляем трафиком и
-                размещаем рекламу у блогеров. От первого контакта с аудиторией
-                до анализа заявок.
+                Объединяем рекламу, технологии и креатив, чтобы ваш бренд
+                замечали, запоминали и выбирали.{" "}
               </p>
               <div className="hero-actions">
                 <button className="button primary" onClick={openBrief}>
                   Обсудить проект
                   <ArrowUpRight size={18} />
                 </button>
-                <a className="quiet-link" href="#approach">
-                  Наш подход
+                <a className="quiet-link" href="#services">
+                  Наши услуги
                   <ArrowDown size={16} />
                 </a>
               </div>
-              <a className="hero-offer-link" href="#offer">
-                <span>−{agency.promotion.discountPercent}%</span>
-                <span>На первый месяц сотрудничества</span>
-                <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
             </div>
-            <TrafficFlow
-              activeService={activeService}
-              onServiceChange={setActiveService}
-            />
-          </div>
-          <div className="hero-foot">
-            <span>Работаем со средним бизнесом</span>
-            <span>
-              Рекламный бюджет — от {rubles(agency.pricing.minimumAdBudget)}
-            </span>
-            <a href="#services" aria-label="Перейти к разделу услуг">
-              <ArrowDown size={18} />
-            </a>
+            <TrafficFlow />
           </div>
         </section>
-        <section className="services section-shell" id="services">
-          <div className="section-heading" data-reveal>
-            <span className="eyebrow">НАПРАВЛЕНИЯ РАБОТЫ</span>
+        <section id="services" className="chapter section-shell spread">
+          <div data-reveal>
+            <span className="kicker">02 / Направления</span>
             <h2>
-              У каждого канала —<br />
-              своя роль.
+              <span>Наши</span> <span>услуги.</span>
             </h2>
-            <p>
-              Объединяем инструменты вокруг задачи.
-              <br />
-              Подбираем сочетание под ваш бизнес.
-            </p>
           </div>
-          <div className="services-grid" data-reveal>
-            <div
-              className="service-tabs"
-              role="tablist"
-              aria-label="Рекламные направления"
-              aria-orientation={compact ? "horizontal" : "vertical"}
-            >
-              {services.map((item, index) => (
-                <button
-                  key={item.id}
-                  ref={(element) => {
-                    serviceButtons.current[index] = element;
-                  }}
-                  id={`tab-${item.id}`}
-                  role="tab"
-                  type="button"
-                  aria-selected={activeService === index}
-                  aria-controls={`panel-${item.id}`}
-                  tabIndex={activeService === index ? 0 : -1}
-                  onClick={() => setActiveService(index)}
-                  onKeyDown={(event) => changeService(event, index)}
-                >
-                  <span className="tab-index">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span>{item.name}</span>
-                  <span className="tab-indicator">
-                    {activeService === index ? (
-                      <Minus size={19} />
-                    ) : (
-                      <Plus size={19} />
-                    )}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div
-              className="service-panel"
-              role="tabpanel"
-              id={`panel-${service.id}`}
-              aria-labelledby={`tab-${service.id}`}
-              key={service.id}
-              tabIndex={0}
-            >
-              <div className="service-panel-top">
-                <span className="platform-mark">{service.mark}</span>
-                <span className="eyebrow">{service.short}</span>
+          <div className="offerings" data-reveal>
+            {services.map((item, i) => (
+              <div key={item.id}>
+                <h3>
+                  <button
+                    ref={(el) => {
+                      serviceButtons.current[i] = el;
+                    }}
+                    onKeyDown={(e) => changeService(e, i)}
+                    onClick={() =>
+                      setActiveService(activeService === i ? -1 : i)
+                    }
+                    aria-expanded={activeService === i}
+                    aria-controls={item.id}
+                  >
+                    <small>0{i + 1}</small>
+                    {item.name}
+                    <Plus strokeWidth={1.4} />
+                  </button>
+                </h3>
+                <div id={item.id} aria-hidden={activeService !== i}>
+                  <div>
+                    <p>{item.text}</p>
+                  </div>
+                </div>
               </div>
-              <h3>{service.name}</h3>
-              <p>{service.description}</p>
-              <ul>
-                {service.tasks.map((task) => (
-                  <li key={task}>
-                    <span />
-                    {task}
-                  </li>
-                ))}
-              </ul>
-              <div
-                className="service-path"
-                aria-label={`${service.signal} — ${service.result}`}
-              >
-                <span>{service.signal}</span>
-                <svg viewBox="0 0 100 24" aria-hidden="true">
-                  <path d="M0 12H100" stroke="currentColor" />
-                  <circle cx="50" cy="12" r="3" fill="currentColor" />
-                </svg>
-                <span>{service.result}</span>
-              </div>
-            </div>
+            ))}
           </div>
         </section>
         <section className="approach" id="approach">
-          <div className="section-shell approach-inner">
-            <div className="approach-intro" data-reveal>
-              <span className="eyebrow">ПОДХОД</span>
+          <div className="chapter section-shell spread">
+            <div data-reveal>
+              <span className="kicker">03 / Сотрудничество</span>
               <h2>
-                От гипотезы
-                <br />
-                до стоимости
-                <br />
-                <span>клиента.</span>
+                <span>Как мы</span> <span>работаем.</span>
               </h2>
-              <p>
-                Рекламная стратегия, запуск, аналитика и оптимизация — один
-                непрерывный процесс.
+              <p className="lead">
+                Ещё до заключения договора и оплаты вы получите подробный план
+                работы на ближайшие 1–2 месяца.
               </p>
-              <div className="approach-note">
-                <span className="thin-cross" aria-hidden="true" />
-                Решения принимаем по данным,
-                <br />а не по ощущениям.
-              </div>
             </div>
-            <ol className="process-list" data-reveal>
-              {steps.map(([title, text], index) => (
-                <li key={title}>
-                  <span className="process-number">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <h3>{title}</h3>
-                    <p>{text}</p>
-                  </div>
+            <ol className="route">
+              {steps.map((title, i) => (
+                <li data-reveal key={title}>
+                  <span>0{i + 1}</span>
+                  {title}
                 </li>
               ))}
             </ol>
           </div>
         </section>
-        <TransparencySection />
-        <IntroductoryOffer onDiscuss={openBrief} />
-        <section className="pricing section-shell" id="pricing">
-          <div className="pricing-heading" data-reveal>
-            <span className="eyebrow">СТОИМОСТЬ</span>
+        <Report />
+        <section id="pricing" className="chapter section-shell">
+          <div data-reveal>
+            <span className="kicker">05 / Условия</span>
             <h2>
-              Понятный бюджет.
-              <br />
-              <span className="secondary-text">Отдельно от обещаний.</span>
+              <span>Стоимость</span> <span>сотрудничества.</span>
             </h2>
           </div>
-          <div className="pricing-grid" data-reveal>
-            <div className="agency-fee">
-              <span className="price-label">
-                Услуги агентства / первый месяц
-              </span>
-              <div className="fee-standard">
-                <span>Обычная стоимость / месяц</span>
-                <s>
-                  {rubles(agency.pricing.monthlyFeeMin)} —{" "}
-                  {rubles(agency.pricing.monthlyFeeMax)}
-                </s>
-              </div>
-              <div className="fee-value">
-                {discountedFee(agency.pricing.monthlyFeeMin) / 1000}
-                <span>—</span>
-                {discountedFee(agency.pricing.monthlyFeeMax) / 1000}
-              </div>
-              <div className="fee-unit">
-                тыс. ₽{" "}
-                <span className="fee-discount">
-                  −{agency.promotion.discountPercent}% ·{" "}
-                  {agency.promotion.audience.toLowerCase()}
-                </span>
-              </div>
-              <p className="fee-renewal">
-                Со второго месяца — {rubles(agency.pricing.monthlyFeeMin)} —{" "}
-                {rubles(agency.pricing.monthlyFeeMax)} / месяц.
-              </p>
+          <div className="packages" data-reveal>
+            <article>
+              <h3>Основной пакет</h3>
+              <strong>
+                {rubles(agency.pricing.monthlyFee)} <small>/ месяц</small>
+              </strong>
+              <ul className="includes">
+                {[
+                  "Разработка стратегии продвижения",
+                  "Ведение рекламных кампаний",
+                  "Работа с инфлюенсерами",
+                  "Аналитика и оптимизация",
+                  "Ежемесячная презентация результатов",
+                  "Проработка возможностей коллабораций",
+                ].map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
               <p>
-                Стоимость зависит от объёма задач, числа каналов и рекламного
-                бюджета. Состав работ и условия фиксируем до запуска.
+                Разработку и доработку сайта обсуждаем отдельно. Стоимость
+                зависит от объёма работ.
               </p>
-              <div className="fee-includes">
-                <span>Стратегия</span>
-                <span>Управление кампаниями</span>
-                <span>Аналитика и оптимизация</span>
-              </div>
-            </div>
-            <div className="budget-planner">
-              <h3>С чего планируете начать?</h3>
-              <label htmlFor="ad-budget">
-                Рекламный бюджет в месяц<strong>{rubles(adBudget)}</strong>
-              </label>
-              <input
-                id="ad-budget"
-                type="range"
-                min={agency.pricing.minimumAdBudget}
-                max={agency.pricing.maximumPlannerBudget}
-                step={agency.pricing.budgetStep}
-                value={adBudget}
-                onChange={(event) => setAdBudget(Number(event.target.value))}
-              />
-              <div className="range-ends">
-                <span>{rubles(agency.pricing.minimumAdBudget)}</span>
-                <span>{rubles(agency.pricing.maximumPlannerBudget)}</span>
-              </div>
-              <div className="budget-total" aria-live="polite">
-                <dl className="budget-breakdown">
-                  <div>
-                    <dt>Рекламный бюджет / без скидки</dt>
-                    <dd>{rubles(total.adBudget)}</dd>
-                  </div>
-                  <div>
-                    <dt>
-                      Услуги / первый месяц, −{agency.promotion.discountPercent}
-                      %
-                    </dt>
-                    <dd>
-                      {rubles(total.firstMonth.feeMinimum)} —{" "}
-                      {rubles(total.firstMonth.feeMaximum)}
-                    </dd>
-                  </div>
-                </dl>
-                <span>Итого / первый месяц</span>
-                <strong>
-                  {rubles(total.firstMonth.minimum)} —{" "}
-                  {rubles(total.firstMonth.maximum)}
-                </strong>
-                <div className="budget-renewal">
-                  <span>Со второго месяца / услуги</span>
-                  <span>
-                    {rubles(total.standardFee.minimum)} —{" "}
-                    {rubles(total.standardFee.maximum)}
-                  </span>
-                  <span>Итого с рекламным бюджетом</span>
-                  <b>
-                    {rubles(total.minimum)} — {rubles(total.maximum)}
-                  </b>
-                </div>
-              </div>
-              <p>
-                Рекламный бюджет оплачивается отдельно. Диапазон включает
-                выбранный бюджет и стоимость услуг агентства; это ориентир, а не
-                коммерческое предложение.
-              </p>
-              <button className="button outline" onClick={openBudgetBrief}>
-                Обсудить объём работ
-                <ArrowUpRight size={17} />
+              <button
+                className="button primary"
+                onClick={() => choosePackage("Основной")}
+              >
+                Обсудить основной пакет <ArrowUpRight size={17} />
               </button>
-            </div>
+            </article>
+            <article>
+              <h3>Стартовый пакет</h3>
+              <strong>Индивидуально</strong>
+              <ul className="includes">
+                <li>Таргетированная реклама</li>
+                <li>Реклама через инфлюенсеров</li>
+              </ul>
+              <p>
+                Доступен только в первый месяц сотрудничества. Стоимость
+                согласуем с вами до запуска.
+              </p>
+              <button
+                className="button outline"
+                onClick={() => choosePackage("Стартовый")}
+              >
+                Обсудить стартовый пакет <ArrowUpRight size={17} />
+              </button>
+            </article>
           </div>
-          <aside
-            className="marketing-risk"
-            aria-labelledby="risk-heading"
-            data-reveal
-          >
-            <span className="eyebrow">ВАЖНО ПОНИМАТЬ</span>
-            <div>
-              <h3 id="risk-heading">{agency.marketingRisk.title}</h3>
-              <p>{agency.marketingRisk.text}</p>
-            </div>
+          <aside className="terms" data-reveal>
+            <p>
+              {rubles(agency.pricing.monthlyFee)} — стоимость ежемесячных услуг
+              агентства. Рекламный бюджет оплачивается отдельно и определяется
+              исходя из ваших целей и финансовых возможностей.
+            </p>
+            <p>
+              Любые инвестиции в рекламу связаны с определёнными рисками. Мы не
+              гарантируем конкретное количество продаж или заявок. До заключения
+              договора и оплаты вы получите подробный план работы на ближайшие
+              1–2 месяца. Все ключевые решения и расходы согласовываются с вами
+              заранее.
+            </p>
           </aside>
         </section>
-        <FAQSection />
-        <section className="contact section-shell" id="contact">
-          <div className="contact-top" data-reveal>
-            <span className="eyebrow">КОНТАКТЫ</span>
-            <span className="small-note">Начнём с вашей задачи.</span>
-          </div>
-          <div className="contact-grid" data-reveal>
+        <section id="contact" className="finale">
+          <div className="section-shell chapter" data-reveal>
+            <span className="kicker">06 / Контакты</span>
             <h2>
-              Есть задача?
-              <br />
-              <span className="secondary-text">Давайте обсудим.</span>
+              <span>Давайте обсудим</span> <span>ваш бренд.</span>
             </h2>
-            <div className="contact-copy">
-              <p>
-                Расскажите о продукте, аудитории и планах. Вместе определим, с
-                чего стоит начать.
-              </p>
-              <button className="button primary" onClick={openBrief}>
-                Обсудить проект
-                <ArrowUpRight size={18} />
+            <p className="lead">
+              Расскажите о своём проекте, целях и задачах. Мы предложим
+              подходящий формат сотрудничества.
+            </p>
+            {contact ? (
+              <a
+                className="button"
+                href={contact}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Написать в Telegram <ArrowUpRight size={20} />
+              </a>
+            ) : (
+              <button className="button" onClick={openBrief}>
+                Подготовить бриф <ArrowUpRight size={20} />
               </button>
-              <div className="contact-channel">
-                <span>Telegram</span>
-                {contact ? (
-                  <a href={contact} target="_blank" rel="noopener noreferrer">
-                    @{agency.telegram.username?.replace(/^@/, "")}
-                    <ArrowUpRight size={15} />
-                  </a>
-                ) : (
-                  <span className="contact-handle">
-                    {agency.telegram.placeholder}
-                  </span>
-                )}
-              </div>
-            </div>
+            )}
           </div>
         </section>
       </main>
@@ -703,7 +522,13 @@ export function AgencySite() {
           {!output ? (
             <>
               <p className="brief-intro">
-                Несколько вводных, чтобы разговор был предметным.
+                {plan ? (
+                  <button type="button" onClick={() => setPlan("")}>
+                    {plan} пакет · Убрать выбор
+                  </button>
+                ) : (
+                  "Несколько вводных, чтобы разговор был предметным."
+                )}
               </p>
               <form onSubmit={submitBrief} noValidate>
                 <label htmlFor="brief-name">
@@ -804,9 +629,10 @@ export function AgencySite() {
                     id="brief-adBudget"
                     name="adBudget"
                     type="number"
-                    min={agency.pricing.minimumAdBudget}
-                    step={1000}
-                    value={brief.adBudget}
+                    min={0}
+                    step={1}
+                    value={brief.adBudget || ""}
+                    placeholder="Обсудить вместе"
                     onChange={(event) =>
                       updateBrief("adBudget", Number(event.target.value))
                     }
@@ -814,7 +640,6 @@ export function AgencySite() {
                     aria-describedby={
                       errors.adBudget ? "error-adBudget" : undefined
                     }
-                    required
                   />
                 </label>
                 {errors.adBudget && (

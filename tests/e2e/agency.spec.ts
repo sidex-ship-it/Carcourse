@@ -6,18 +6,11 @@ for (const width of [1440, 390])
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "Привлекаем",
+      "Мы делаем",
     );
-    await expect(
-      page.getByRole("button", { name: "Запустить визуализацию" }),
-    ).toBeVisible();
-    await page
-      .getByRole("button", { name: "Выделить VK Реклама", exact: true })
-      .click();
-    await expect(
-      page.getByRole("button", { name: "Выделить VK Реклама", exact: true }),
-    ).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("tabpanel")).toContainText("подбор аудиторий");
+    await expect(page.locator("main > section")).toHaveCount(6);
+    await page.locator(".phaseTabs button").nth(1).click();
+    await expect(page.locator(".phaseText")).toContainText("стоимость клика");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -36,28 +29,14 @@ for (const width of [1440, 390])
         page.getByRole("dialog", { name: "AGENCY", exact: true }),
       ).not.toBeVisible();
     }
-    await page.getByRole("tab", { name: /VK Реклама/ }).click();
-    await expect(page.getByRole("tabpanel")).toContainText("подбор аудиторий");
-    await page.getByRole("tab", { name: /VK Реклама/ }).press("ArrowDown");
-    await expect(page.getByRole("tabpanel")).toContainText("Поиск блогеров");
-    await page.getByRole("tab", { name: /Influencer Marketing/ }).press("Home");
-    await expect(page.getByRole("tabpanel")).toContainText(
-      "Контекстная реклама",
-    );
-    const budget = page.getByRole("slider", {
-      name: "Рекламный бюджет в месяц",
-    });
-    await budget.press("Home");
-    for (let step = 0; step < 15; step++) await budget.press("ArrowRight");
-    await expect(page.locator(".budget-total")).toContainText("250");
-    await expect(page.locator(".budget-total")).toContainText("450");
-    await page.getByRole("button", { name: "Обсудить объём работ" }).click();
+    const rows = page.locator(".offerings button");
+    await expect(rows).toHaveCount(5);
+    await rows.first().press("ArrowDown");
+    await expect(rows.nth(1)).toHaveAttribute("aria-expanded", "true");
+    await page.getByText("Обсудить основной пакет").click();
     const dialog = page.getByRole("dialog", { name: "С чего начнём?" });
     await expect(dialog).toBeVisible();
-    await expect(page.getByLabel("Рекламный бюджет, ₽ / месяц")).toHaveValue(
-      "200000",
-    );
-    await page.getByRole("button", { name: "Подготовить бриф" }).click();
+    await dialog.getByRole("button", { name: "Подготовить бриф" }).click();
     await expect(
       page.getByText("Укажите, как к вам обращаться."),
     ).toBeVisible();
@@ -68,7 +47,7 @@ for (const width of [1440, 390])
       .fill("Нужны целевые заявки в Москве");
     await page.getByLabel("Рекламный бюджет, ₽ / месяц").fill("250000");
     await page.getByRole("checkbox", { name: "Яндекс Директ" }).check();
-    await page.getByRole("button", { name: "Подготовить бриф" }).click();
+    await dialog.getByRole("button", { name: "Подготовить бриф" }).click();
     await expect(
       page.getByRole("dialog", { name: "Бриф готов." }),
     ).toBeVisible();
@@ -82,13 +61,9 @@ for (const width of [1440, 390])
     await page.getByRole("button", { name: "Скачать .txt" }).click();
     expect((await download).suggestedFilename()).toBe("agency-brief.txt");
     await page.getByRole("button", { name: "Закрыть бриф" }).click();
-    await budget.press("ArrowRight");
-    await page.getByRole("button", { name: "Обсудить объём работ" }).click();
-    await expect(page.getByLabel("Рекламный бюджет, ₽ / месяц")).toHaveValue(
-      "210000",
-    );
+    await page.getByText("Обсудить стартовый пакет").click();
     await page.getByLabel("Рекламный бюджет, ₽ / месяц").fill("250000");
-    await page.getByRole("button", { name: "Подготовить бриф" }).click();
+    await dialog.getByRole("button", { name: "Подготовить бриф" }).click();
     await page.getByRole("button", { name: "Изменить бриф" }).click();
     await expect(page.getByLabel("Как к вам обращаться")).toHaveValue("Иван");
     await page.keyboard.press("Escape");

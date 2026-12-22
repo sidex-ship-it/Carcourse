@@ -1,125 +1,117 @@
-import { ArrowUpRight, Plus } from "lucide-react";
-import {
-  agency,
-  frequentlyAskedQuestions,
-  transparency,
-} from "@/config/agency";
-import { discountedFee, rubles } from "@/lib/brief";
+"use client";
+import { useState } from "react";
+import { rubles } from "@/lib/brief";
 
-export function TransparencySection() {
+const channels = [
+  {
+    name: "VK Реклама",
+    spend: 24000,
+    reach: 32000,
+    views: 60000,
+    clicks: 1200,
+    leads: 30,
+  },
+  {
+    name: "Яндекс Директ",
+    spend: 36000,
+    reach: 19000,
+    views: 40000,
+    clicks: 900,
+    leads: 45,
+  },
+];
+const metrics = [
+  ["Выполненные работы и распределение бюджета", "01"],
+  ["Охват, показы, переходы и стоимость клика", "02"],
+  ["Заявки и стоимость привлечения, если есть данные", "03"],
+  ["Эффективность каждого рекламного канала", "04"],
+  ["Выводы и рекомендации на следующий месяц", "05"],
+];
+const number = new Intl.NumberFormat("ru-RU");
+export function Report() {
+  const [active, select] = useState(0);
+  const data = channels[active];
+  const total = channels.reduce((sum, c) => sum + c.spend, 0);
   return (
-    <section
-      className="transparency"
-      id="transparency"
-      aria-labelledby="transparency-heading"
-    >
-      <div className="section-shell transparency-inner">
-        <div className="commercial-heading" data-reveal>
-          <span className="eyebrow">ПРОЗРАЧНОСТЬ И УПРАВЛЕНИЕ РИСКАМИ</span>
-          <h2 id="transparency-heading">{transparency.title}</h2>
-        </div>
-        <div className="transparency-copy" data-reveal>
-          {transparency.paragraphs.map((text) => (
-            <p key={text}>{text}</p>
-          ))}
-        </div>
-        <ol className="control-principles" data-reveal>
-          {transparency.principles.map((item, index) => (
-            <li key={item.title}>
-              <span className="control-number">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <h3>{item.title}</h3>
-              <p>{item.text}</p>
-            </li>
-          ))}
-        </ol>
-        <p className="control-statement" data-reveal>
-          {transparency.statement}
-        </p>
-      </div>
-    </section>
-  );
-}
-
-export function IntroductoryOffer({ onDiscuss }: { onDiscuss: () => void }) {
-  return (
-    <section
-      className="intro-offer section-shell"
-      id="offer"
-      aria-labelledby="offer-heading"
-    >
-      <div className="offer-topline" data-reveal>
-        <span className="eyebrow">ПЕРВОЕ ЗНАКОМСТВО</span>
-        <span className="small-note">{agency.promotion.audience}</span>
-      </div>
-      <div className="offer-grid">
-        <div className="offer-figure" data-reveal aria-hidden="true">
-          {["−", ...String(agency.promotion.discountPercent), "%"].map(
-            (digit, index) => (
-              <span
-                className="offer-digit"
-                key={index}
-                style={{ animationDelay: `${index * 80}ms` }}
-              >
-                {digit}
-              </span>
-            ),
-          )}
-        </div>
-        <div className="offer-copy" data-reveal>
-          <h2 id="offer-heading">{agency.promotion.title}</h2>
-          <p className="offer-subtitle">{agency.promotion.subtitle}</p>
-          <ul className="offer-terms">
-            {agency.promotion.terms.map((term) => (
-              <li key={term}>{term}</li>
-            ))}
-            <li>
-              Минимальная стоимость услуг в первый месяц —{" "}
-              <strong>
-                {rubles(discountedFee(agency.pricing.monthlyFeeMin))}
-              </strong>{" "}
-              вместо <s>{rubles(agency.pricing.monthlyFeeMin)}</s>.
-            </li>
-          </ul>
-          <button className="button primary" onClick={onDiscuss}>
-            {agency.promotion.cta}
-            <ArrowUpRight size={18} />
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function FAQSection() {
-  return (
-    <section
-      className="faq section-shell"
-      id="faq"
-      aria-labelledby="faq-heading"
-    >
-      <div className="commercial-heading" data-reveal>
-        <span className="eyebrow">ВОПРОСЫ И ОТВЕТЫ</span>
-        <h2 id="faq-heading">
-          Всё важное.
-          <br />
-          <span className="secondary-text">До начала работы.</span>
+    <section id="analytics" className="section-shell chapter spread">
+      <div data-reveal>
+        <span className="kicker">04 / Прозрачность и аналитика</span>
+        <h2>
+          <span>Вы знаете,</span> <span>за что платите.</span>
         </h2>
+        <p className="lead">
+          В конце каждого месяца вы получаете презентацию о проделанной работе.
+        </p>
+        <ul className="includes">
+          {metrics.map(([line, id]) => (
+            <li key={id}>{line}</li>
+          ))}
+        </ul>
       </div>
-      <div className="faq-list" data-reveal>
-        {frequentlyAskedQuestions.map((item) => (
-          <details className="faq-item" key={item.question}>
-            <summary>
-              <h3>{item.question}</h3>
-              <Plus size={20} aria-hidden="true" />
-            </summary>
-            <div className="faq-answer">
-              <p>{item.answer}</p>
+      <figure className="report" data-reveal>
+        <figcaption>
+          Пример отчёта за месяц <span>Условные данные</span>
+        </figcaption>
+        <div className="reportTabs">
+          {channels.map((c, i) => (
+            <button
+              key={c.name}
+              aria-pressed={active === i}
+              onClick={() => select(i)}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+        <div aria-live="polite">
+          <div className="share">
+            <div>
+              Доля бюджета
+              <strong key={active}>{(data.spend / total) * 100}%</strong>
+              {rubles(data.spend)} из {rubles(total)}
             </div>
-          </details>
-        ))}
-      </div>
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <g fill="none" strokeWidth="14" transform="rotate(-90 60 60)">
+                <circle cx="60" cy="60" r="51" stroke="#e2e2e0" />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="51"
+                  stroke="currentColor"
+                  pathLength="100"
+                  strokeDasharray="100"
+                  strokeDashoffset={100 - (data.spend / total) * 100}
+                />
+              </g>
+              <circle
+                cx="60"
+                cy="60"
+                r="51"
+                fill="none"
+                stroke="white"
+                strokeWidth="16"
+                pathLength="100"
+                strokeDasharray=".22 1.78"
+              />
+            </svg>
+          </div>
+          <dl>
+            {[
+              ["Охват", number.format(data.reach)],
+              ["Показы", number.format(data.views)],
+              ["Переходы", number.format(data.clicks)],
+              ["Стоимость клика", rubles(data.spend / data.clicks)],
+              ["Заявки", data.leads],
+              ["Стоимость заявки", rubles(data.spend / data.leads)],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </figure>
     </section>
   );
 }
