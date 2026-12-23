@@ -78,18 +78,18 @@ test("Категории, бюджет и перенос в бриф", async ({ 
             .evaluate((el: HTMLCanvasElement) => el.width),
         )
         .toBeGreaterThan(560);
-  }
-  for (const tab of await page.locator(".caseTabs button").all()) {
-    await tab.click();
-    await expect(tab).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".week")).toHaveCount(4);
+    const stage = page.locator("#journey .modelStage");
+    const layer = stage.locator(".pieceIn").locator("canvas,svg").first();
+    const bounds = await stage.boundingBox();
+    const product = await layer.boundingBox();
+    expect(product?.width).toBeCloseTo(bounds!.width, 0);
+    expect(product?.height).toBeCloseTo(bounds!.height, 0);
+    expect(product?.x).toBeCloseTo(bounds!.x, 0);
+    expect(product?.y).toBeCloseTo(bounds!.y, 0);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(390);
   }
-  await page.locator(".caseFoot button").click();
-  await expect(page.getByLabel("Сфера деятельности")).toHaveValue("Аксессуары");
-  await page.keyboard.press("Escape");
   await page.locator("#budget .switches button").first().click();
   await expect(page.locator("#expense1")).toBeDisabled();
   for (const v of ["-1", "1000000000", ""]) {
@@ -100,4 +100,36 @@ test("Категории, бюджет и перенос в бриф", async ({ 
   await page.locator("#budget .primary").click();
   await expect(page.locator("#brief-adBudget")).toHaveValue("35000");
   await expect(page.locator(".splitInfo")).toContainText("Яндекс Директ · 0");
+});
+
+test("Категории в 3D сохраняют границы при изменении ширины", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("header[data-scrolled]").waitFor();
+  const hero = page.locator("#journey");
+  for (const width of [1440, 375, 430, 1280]) {
+    await hero.getByLabel("Следующий продукт").click();
+    await page.setViewportSize({ width, height: 900 });
+    const canvas = hero.locator("canvas");
+    await expect
+      .poll(() =>
+        canvas.evaluate((el: HTMLCanvasElement) => {
+          const area = el.closest(".modelStage")!.getBoundingClientRect();
+          const bounds = el.getBoundingClientRect();
+          const pixels = el
+            .getContext("2d")!
+            .getImageData(0, 0, el.width, el.height).data;
+          return (
+            area.width > 0 &&
+            area.width <= 551 &&
+            area.width <= innerWidth &&
+            Math.abs(bounds.width - area.width) < 1 &&
+            Math.abs(bounds.height - area.height) < 1 &&
+            pixels.some((value, i) => i % 4 === 3 && value > 0)
+          );
+        }),
+      )
+      .toBe(true);
+  }
 });

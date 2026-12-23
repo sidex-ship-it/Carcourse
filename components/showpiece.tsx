@@ -5,12 +5,13 @@ import { Product } from "./product";
 
 type Props = Pose & { index: number; compact: boolean; prefix: string };
 export function Showpiece(props: Props) {
-  if (!props.index) return <Product {...props} />;
-  return (
-    <foreignObject x={0} y={0} width={560} height={452} pointerEvents="none">
-      <ProductCanvas {...props} />
-    </foreignObject>
-  );
+  if (!props.index)
+    return (
+      <svg viewBox="0 0 560 452">
+        <Product {...props} />
+      </svg>
+    );
+  return <ProductCanvas {...props} />;
 }
 
 function ProductCanvas({ yaw, pitch, index, compact }: Props) {

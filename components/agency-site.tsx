@@ -28,7 +28,7 @@ import {
 } from "@/lib/brief";
 import { TrafficFlow } from "./traffic-flow";
 import { Report } from "./report";
-import { Examples, Faq, Principles } from "./editorial";
+import { Faq, Principles } from "./editorial";
 import { Pricing } from "./commercial-sections";
 import { Partnerships } from "./brand-scenes";
 import { Targeting } from "./targeting";
@@ -459,12 +459,6 @@ export function AgencySite() {
             ))}
           </div>
         </section>
-        <Examples
-          request={(category) => {
-            openBrief();
-            updateBrief("category", category);
-          }}
-        />
         <Partnerships />
         <Principles />
         <Pricing
@@ -475,7 +469,7 @@ export function AgencySite() {
         <Faq />
         <section id="contact" className="finale">
           <div className="section-shell chapter" data-reveal>
-            <span className="kicker">09 / Контакты</span>
+            <span className="kicker">08 / Контакты</span>
             <h2>
               <span>Давайте развивать</span> <span>ваш бренд.</span>
             </h2>
@@ -514,9 +508,6 @@ export function AgencySite() {
           />
         </a>
         <span>{agency.tagline} Россия</span>
-        <a className="footerLink" href="#examples">
-          Примеры
-        </a>
         <a className="footerLink" href="#budget">
           Рассчитать бюджет
         </a>

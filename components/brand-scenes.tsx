@@ -252,7 +252,7 @@ export function Partnerships() {
     <section id="partners">
       <div className="section-shell chapter spread">
         <div data-reveal>
-          <span className="kicker">04 / Коллаборации</span>
+          <span className="kicker">03 / Коллаборации</span>
           <h2>
             <span>Объединяем</span> <span>бренды.</span>
           </h2>

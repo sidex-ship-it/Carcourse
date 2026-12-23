@@ -52,8 +52,8 @@ test("Анимации канала, тарифов и отчёта учитыв
     .locator(".planObject > g");
   await blocks.first().scrollIntoViewIfNeeded();
   await expect(blocks.first()).toHaveCSS("animation-name", "assembleBlock");
-  const bar = page.locator(".budgetBar");
-  await expect(bar).toHaveCSS("animation-name", "fillBar");
+  const bar = page.locator("#journey .pieceIn");
+  await expect(bar).toHaveCSS("animation-name", "swapIn");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(bar).toHaveCSS("animation-name", "none");
   await expect(blocks.first()).toHaveCSS("animation-name", "none");

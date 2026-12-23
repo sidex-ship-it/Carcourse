@@ -1,203 +1,7 @@
 "use client";
 import { useState } from "react";
-import { ArrowUpRight, Plus } from "lucide-react";
-import { rubles } from "@/lib/brief";
-import { Showpiece } from "./showpiece";
+import { Plus } from "lucide-react";
 
-const cases = [
-  {
-    name: "Fashion",
-    category: "Одежда и обувь",
-    product: "Городские кроссовки",
-    model: 2,
-    total: 240000,
-    parts: [40, 20, 30, 10],
-    strategy:
-      "Знакомим аудиторию с новой коллекцией через образы на каждый день. В рекламе ведём на доступные размеры и расцветки.",
-    authors: "Стилисты и авторы о городской моде",
-    pair: "Бренд денима · совместный лукбук",
-    weeks: [
-      "Выбрать модели с запасом размеров",
-      "Запустить VK по стилям одежды",
-      "Согласовать подборки со стилистами",
-      "Сравнить спрос на расцветки",
-    ],
-  },
-  {
-    name: "Electronics",
-    category: "Электроника",
-    product: "Беспроводные наушники",
-    model: 1,
-    total: 300000,
-    parts: [35, 30, 25, 10],
-    strategy:
-      "В поиске отвечаем на запросы о конкретных функциях. В обзорах показываем посадку, шумоподавление и автономность в дороге.",
-    authors: "Технологические блогеры",
-    pair: "Бренд спортивной одежды · кампания для бегунов",
-    weeks: [
-      "Выбрать сценарии использования",
-      "Запустить поиск и VK Рекламу",
-      "Проверить переходы из обзоров",
-      "Сравнить стоимость перехода по каналам",
-    ],
-  },
-  {
-    name: "Beauty",
-    category: "Косметика",
-    product: "Сыворотка для лица",
-    model: 0,
-    total: 180000,
-    parts: [45, 15, 30, 10],
-    strategy:
-      "Показываем, как включить продукт в ежедневный уход. Ведём на карточку с составом и способом применения.",
-    authors: "Авторы об уходе за кожей",
-    pair: "Бренд косметичек · дорожный набор",
-    weeks: [
-      "Согласовать свойства продукта",
-      "Подобрать авторов под типы кожи",
-      "Запустить интеграции и VK",
-      "Разобрать вопросы и пути до заказа",
-    ],
-  },
-  {
-    name: "Sport",
-    category: "Спортивные товары",
-    product: "Обувь для бега",
-    model: 2,
-    total: 220000,
-    parts: [25, 35, 25, 15],
-    strategy:
-      "Разделяем запросы для пробежек по асфальту и занятий в зале. Тестируем интерес к модели у начинающих и опытных бегунов.",
-    authors: "Тренеры и беговые клубы",
-    pair: "Бренд спортивных часов · серия тренировок",
-    weeks: [
-      "Разделить спрос по типам тренировок",
-      "Настроить группы запросов в Директе",
-      "Предложить тренерам тест модели",
-      "Сравнить интерес к модели по сегментам",
-    ],
-  },
-  {
-    name: "Accessories",
-    category: "Аксессуары",
-    product: "Наручные часы",
-    model: 3,
-    total: 200000,
-    parts: [30, 25, 35, 10],
-    strategy:
-      "Разделяем две задачи покупки — для себя и в подарок. В поиске учитываем материал корпуса и стиль, в VK проверяем разные поводы.",
-    authors: "Авторы о стиле и дизайне",
-    pair: "Бренд кожаных изделий · часы и ремешок",
-    weeks: [
-      "Собрать подарочные подборки",
-      "Проверить спрос в поиске",
-      "Обсудить набор с партнёром",
-      "Сопоставить затраты с заказами при наличии данных",
-    ],
-  },
-];
-export function Examples({ request }: { request: (category: string) => void }) {
-  const [index, set] = useState(1);
-  const item = cases[index];
-  return (
-    <section id="examples" className="examples">
-      <div className="chapter section-shell">
-        <div className="editorHead" data-reveal>
-          <div>
-            <span className="kicker">03 / Примеры продвижения</span>
-            <h2>
-              Как мы будем
-              <br />
-              продвигать ваш бренд?
-            </h2>
-          </div>
-          <p className="lead">
-            <strong style={{ color: "var(--blue)" }}>Это примеры.</strong>{" "}
-            Выберите категорию, чтобы увидеть возможную стратегию и примерный
-            бюджет продвижения.
-          </p>
-        </div>
-        <div role="group" aria-label="Категория примера" className="caseTabs">
-          {cases.map((c, i) => (
-            <button
-              key={c.name}
-              aria-pressed={i === index}
-              onClick={() => set(i)}
-            >
-              {c.name}
-            </button>
-          ))}
-        </div>
-        <div key={item.name} className="caseGrid" aria-live="polite">
-          <div>
-            <h3>{item.product}</h3>
-            <p>{item.strategy}</p>
-            <svg
-              className="caseProduct"
-              viewBox="0 0 560 452"
-              aria-label={item.product}
-              role="img"
-            >
-              <Showpiece
-                index={item.model}
-                yaw={index === 3 ? 0.65 : 0}
-                pitch={0.2}
-                compact
-                prefix="example"
-              />
-            </svg>
-            <p className="pair">
-              <b>Идея коллаборации</b>
-              {item.pair}
-            </p>
-          </div>
-          <div>
-            <div className="caseMoney">
-              <span>Рекламный бюджет</span>
-              <strong>{rubles(item.total)}</strong>
-            </div>
-            <div className="budgetBar" aria-hidden="true">
-              {item.parts.map((v, k) => (
-                <i key={k} style={{ width: v + "%" }} />
-              ))}
-            </div>
-            {[
-              item.authors,
-              "Яндекс Директ",
-              "VK Реклама",
-              "Резерв на тестирование",
-            ].map((n, i) => (
-              <div className="caseLine" key={i}>
-                <b>{item.parts[i]}%</b>
-                <span>{n}</span>
-                <strong>{rubles((item.total * item.parts[i]) / 100)}</strong>
-              </div>
-            ))}
-            <h4>Первый месяц</h4>
-            {item.weeks.map((week, i) => (
-              <div className="week" key={i}>
-                <span>{i + 1} нед.</span>
-                {week}
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="caseFoot">
-          <p>
-            Демонстрационный пример стратегии. Фактический план разрабатывается
-            индивидуально для каждого бренда.
-          </p>
-          <button
-            className="button primary"
-            onClick={() => request(item.category)}
-          >
-            Получить индивидуальный план <ArrowUpRight size={17} />
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}
 const principles = [
   [
     "Финансовая прозрачность",
@@ -229,7 +33,7 @@ export function Principles() {
     <section className="approach" id="approach">
       <div className="chapter section-shell spread">
         <div data-reveal>
-          <span className="kicker">05 / Как мы работаем</span>
+          <span className="kicker">04 / Как мы работаем</span>
           <h2>
             <span>Ваш бренд.</span>
             <span>Наш подход.</span>
@@ -258,7 +62,7 @@ export function Principles() {
 const questions = [
   [
     "С какими брендами вы работаете?",
-    "Работаем с брендами из разных сфер, в том числе с теми, кто предлагает услуги. Если вашей сферы нет в примерах, расскажите о задаче в заявке. Мы предложим подходящий формат рекламы.",
+    "Работаем с брендами из разных сфер, в том числе с теми, кто предлагает услуги. Расскажите о задаче в заявке. Мы предложим подходящий формат рекламы.",
   ],
   [
     "Какой рекламный бюджет необходим?",
@@ -310,7 +114,7 @@ export function Faq() {
   return (
     <section id="faq" className="section-shell spread chapter">
       <div data-reveal>
-        <span className="kicker">08 / FAQ</span>
+        <span className="kicker">07 / FAQ</span>
         <h2>
           Частые
           <br />

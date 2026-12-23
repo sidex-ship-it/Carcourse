@@ -8,7 +8,8 @@ for (const width of [1440, 375, 430])
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Мы делаем",
     );
-    await expect(page.locator("main > section")).toHaveCount(9);
+    await expect(page.locator("main > section")).toHaveCount(8);
+    await expect(page.locator('#examples, a[href="#examples"]')).toHaveCount(0);
     await page.locator(".phaseTabs button").nth(1).click();
     await expect(page.locator(".phaseText")).toContainText("покупателей");
     expect(

@@ -208,7 +208,7 @@ export function Pricing({
   return (
     <section id="pricing" className="chapter section-shell">
       <div data-reveal>
-        <span className="kicker">06 / Тарифы</span>
+        <span className="kicker">05 / Тарифы</span>
         <h2>
           <span>Форматы</span> <span>сотрудничества.</span>
         </h2>

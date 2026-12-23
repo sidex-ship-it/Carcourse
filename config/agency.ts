@@ -10,7 +10,6 @@ export const agency = {
   currency: "RUB",
   navigation: [
     { id: "services", label: "Услуги" },
-    { id: "examples", label: "Примеры" },
     { id: "partners", label: "Коллаборации" },
     { id: "approach", label: "Подход" },
     { id: "pricing", label: "Тарифы" },

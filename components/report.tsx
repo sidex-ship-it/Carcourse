@@ -358,7 +358,7 @@ export function Report() {
     <section id="analytics" className="section-shell chapter">
       <div className="spread">
         <div data-reveal>
-          <span className="kicker">07 / Ежемесячная отчётность</span>
+          <span className="kicker">06 / Ежемесячная отчётность</span>
           <h2>
             <span>Вы видите</span> <span>результат</span>{" "}
             <span>нашей работы.</span>

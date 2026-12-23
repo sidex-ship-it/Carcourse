@@ -9,6 +9,7 @@ type Props = {
   home: Pose;
   range: [number, number];
   onPick: (index: number) => void;
+  layered?: boolean;
   hitTest?: (x: number, y: number) => number | null;
   children: (pose: Pose) => ReactNode;
 };
@@ -19,9 +20,10 @@ export function ModelView({
   range,
   onPick,
   hitTest,
+  layered,
   children,
 }: Props) {
-  const Stage = hitTest ? "div" : "svg";
+  const Stage = hitTest || layered ? "div" : "svg";
   const [pose, setPose] = useState(home);
   const current = useRef(pose);
   const frame = useRef(0);
@@ -72,7 +74,7 @@ export function ModelView({
           name +
           ". Перетащите или используйте стрелки для вращения. Home — исходный вид."
         }
-        viewBox={hitTest ? undefined : "0 0 560 452"}
+        viewBox={Stage === "div" ? undefined : "0 0 560 452"}
         onKeyDown={(e) => {
           const directions: Record<string, number[]> = {
             ArrowLeft: [-0.3, 0],
