@@ -1,13 +1,13 @@
-import { dot, targetMeshes, type Vec } from "./target-mesh";
+import { dot, targetMeshes, type Mesh, type Vec } from "./target-mesh";
 
 type Point = { x: number; y: number; z: number; light: number };
 const limit = (v: number) => Math.max(0, Math.min(1, v));
 
 // Scan-convert triangles into a shared depth and object-ID buffer. A tap uses
 // the same visibility result as the image, including at the back of the board.
-export function targetRenderer(canvas: HTMLCanvasElement) {
+export function targetRenderer(canvas: HTMLCanvasElement, product?: Mesh[]) {
   const ctx = canvas.getContext("2d")!;
-  const meshes = targetMeshes();
+  const meshes = product ?? targetMeshes();
   const projected = meshes.map((mesh) =>
     mesh.vertices.map(() => ({ x: 0, y: 0, z: 0, light: 1 })),
   );
@@ -86,17 +86,19 @@ export function targetRenderer(canvas: HTMLCanvasElement) {
     const key = light[2];
     // Soft contact shadows on the face. The projected shaft direction follows
     // the camera-space light, with a wider penumbra away from each tip.
-    const shadows = meshes.slice(1).map(({ origin, axis }, i) => {
-      const x = key * axis[0] - axis[2] * light[0],
-        y = key * axis[1] - axis[2] * light[1];
-      const length = Math.hypot(x, y) || 1;
-      return {
-        x: x / length,
-        y: y / length,
-        origin,
-        start: i === active ? (travel * length) / Math.max(0.1, key) : 0,
-      };
-    });
+    const shadows = product
+      ? []
+      : meshes.slice(1).map(({ origin, axis }, i) => {
+          const x = key * axis[0] - axis[2] * light[0],
+            y = key * axis[1] - axis[2] * light[1];
+          const length = Math.hypot(x, y) || 1;
+          return {
+            x: x / length,
+            y: y / length,
+            origin,
+            start: i === active ? (travel * length) / Math.max(0.1, key) : 0,
+          };
+        });
     let xMin = Infinity,
       xMax = -Infinity,
       yMin = Infinity,
@@ -124,14 +126,14 @@ export function targetRenderer(canvas: HTMLCanvasElement) {
         pt.y = (y + ty) * scale;
         pt.z = scale;
         let diffuse = dot(n, light);
-        if (m && dot(n, eye) < 0) diffuse = -diffuse;
+        if (!product && m && dot(n, eye) < 0) diffuse = -diffuse;
         let intensity =
           (0.69 +
             0.38 * diffuse +
             0.05 * dot(n, up) +
             0.06 * Math.abs(dot(n, eye))) *
           shade;
-        if (!m && p[2] >= -1 && key > 0) {
+        if (!product && !m && p[2] >= -1 && key > 0) {
           for (const s of shadows) {
             const dx = p[0] - s.origin[0],
               dy = p[1] - s.origin[1];
@@ -148,11 +150,20 @@ export function targetRenderer(canvas: HTMLCanvasElement) {
                 (1 + (cross * cross) / (spread * spread));
           }
         }
-        pt.light = intensity;
+        const gleam = limit(diffuse * 0.56 + dot(n, eye) * 0.54);
+        const fresnel = limit(1 - Math.abs(dot(n, eye))) ** 3;
+        pt.light =
+          intensity + (product ? 0.27 : 0.09) * gleam ** 16 + 0.12 * fresnel;
       }
     }
     const fit =
-      (Math.min(490 / (xMax - xMin), 349 / (yMax - yMin), 1.08) * width) / 560;
+      (Math.min(
+        (product ? 364 : 490) / (xMax - xMin),
+        (product ? 345 : 349) / (yMax - yMin),
+        product ? 1.52 : 1.08,
+      ) *
+        width) /
+      560;
     const cx = width / 2 - ((xMax + xMin) * fit) / 2,
       cyScreen = height * 0.47 + ((yMax + yMin) * fit) / 2;
     const muted: Vec = [162, 170, 184];
@@ -169,6 +180,7 @@ export function targetRenderer(canvas: HTMLCanvasElement) {
       }
     }
     ctx.putImageData(image, 0, 0);
+    if (product) return;
     const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
     shadow.addColorStop(0, "rgba(25,31,54,.17)");
     shadow.addColorStop(1, "rgba(25,31,54,0)");

@@ -3,10 +3,11 @@ import { ArrowUpRight } from "lucide-react";
 import { Studio, fixed } from "./studio";
 import { useState } from "react";
 import { tariffs } from "@/config/agency";
-import { rubles } from "@/lib/brief";
-import { budgetData } from "@/lib/model-data";
+import { rubles, expenses, maxExpense, track } from "@/lib/brief";
+import { rate } from "@/lib/model-data";
 import { ModelView, type Pose } from "./model-view";
 
+const palette = ["#2a40ea", "#8398f8", "#353e60", "#b1b8c6", "#d9deed"];
 const tau = Math.PI * 2;
 const outer = 214,
   inner = 112,
@@ -15,9 +16,9 @@ const outer = 214,
 function Ring({
   yaw,
   pitch,
-  share,
+  values,
   active,
-}: Pose & { share: number; active: number }) {
+}: Pose & { values: number[]; active: number }) {
   const s = Math.sin(pitch),
     c = Math.cos(pitch),
     h = depth * c;
@@ -41,10 +42,14 @@ function Ring({
   }
   // Split the projected cylinder at the two silhouettes. Only its near outer
   // wall and far inner wall are visible from above.
-  const pieces = [
-    { a: yaw, b: yaw + share * tau, id: 0 },
-    { a: yaw + share * tau, b: yaw + tau, id: 1 },
-  ]
+  const sum = values.reduce((a, b) => a + b, 0);
+  let edge = yaw;
+  const pieces = values
+    .map((v, id) => {
+      const a = edge;
+      edge += (tau * v) / sum;
+      return { a, b: edge, id };
+    })
     .filter((p) => p.b > p.a)
     .map((p) => ({ ...p, mid: (p.a + p.b) / 2 }))
     .sort((a, b) => Math.sin(a.mid) - Math.sin(b.mid));
@@ -66,8 +71,7 @@ function Ring({
         for (let k = Math.floor(a / Math.PI) + 1; k * Math.PI < b; k++)
           cuts.push(k * Math.PI);
         cuts.push(b);
-        const metal = id ? "url(#costsilver)" : "url(#costblue)";
-        const tickCount = Math.floor((160 * (b - a)) / tau);
+        const metal = palette[id];
         return (
           <g
             key={id}
@@ -85,7 +89,7 @@ function Ring({
                   <path
                     key={j}
                     d={`M ${point(inner, t)}L ${point(outer, t)}L ${point(outer, t, h)}L ${point(inner, t, h)}Z`}
-                    fill={id ? "#8b96ae" : "#0c1799"}
+                    fill={metal}
                   />
                 ))}
               {cuts
@@ -149,38 +153,9 @@ function Ring({
                 strokeWidth="1.6"
               />
               <path
-                d={face(a, b, outer - 5, inner + 6)}
-                fill={id ? "url(#costsatin)" : "url(#costenamel)"}
-                stroke="#fff"
-                strokeOpacity=".8"
-              />
-              <path
-                d={face(a, b, outer - 46, inner + 12)}
-                fill="none"
-                stroke={id ? "#697a9f" : "#000d7e"}
-                strokeWidth=".95"
-                opacity=".7"
-              />
-              <path
-                d={face(a, b, outer - 49, inner + 15)}
-                fill="none"
-                stroke="white"
-                opacity=".62"
-              />
-              <path
-                d={Array.from({ length: tickCount }, (_, j) => {
-                  const t = a + ((b - a) * (j + 0.5)) / tickCount;
-                  return (
-                    "M" +
-                    point(outer - 11, t) +
-                    "L" +
-                    point(j % 5 === 0 ? outer - 34 : outer - 22, t)
-                  );
-                }).join("")}
-                fill="none"
-                stroke={id ? "#566488" : "white"}
-                opacity=".8"
-                strokeWidth="1.5"
+                d={face(a, b, outer - 4, inner + 4)}
+                fill={id === 4 ? "url(#costsatin)" : "url(#costenamel)"}
+                opacity={id === 4 ? 0.65 : 0.12}
               />
             </g>
           </g>
@@ -190,41 +165,57 @@ function Ring({
   );
 }
 
-const example = 100000;
+const initial = ["35000", "30000", "25000", "10000"];
 export function BudgetModel({
   apply,
 }: {
-  apply: (budget: number, plan: string) => void;
+  apply: (budget: number[], plan: string) => void;
 }) {
-  const [input, edit] = useState(String(example));
+  const [fields, edit] = useState(initial);
   const [active, pick] = useState(0);
   const [tariff, setTariff] = useState(tariffs[1]);
-  const fee = tariff.price;
-  const value = budgetData(input, fee);
+  const start = tariff.name === "START";
+  const inputs = fields.map((v, i) => (start && i === 1 ? "0" : v));
+  const invalid = inputs.map((v) => !/^\d{1,9}$/.test(v));
+  const valid = !invalid.some(Boolean);
+  const amounts = inputs.map((v, i) => (invalid[i] ? 0 : Number(v)));
+  const ad = amounts.reduce((x, y) => x + y, 0);
+  const sum = ad + tariff.price;
+  const values = [...amounts, tariff.price];
+  const current = values[active] ? active : 4;
+  function update(index: number, value: string) {
+    edit(fields.map((f, i) => (i === index ? value.replace(/\s/g, "") : f)));
+    pick(index);
+  }
   return (
     <article className="modelBlock estimate" id="budget" data-reveal>
       <div className="modelHeading">
-        <span className="kicker">Калькулятор тарифа</span>
+        <span className="kicker">Конструктор бюджета</span>
         <h3>Бюджет на месяц.</h3>
         <p>
-          Меняйте сумму на рекламу и смотрите, как меняется доля каждой статьи
-          расходов.
+          Выберите тариф и распределите рекламный бюджет. Ползунки и поля ввода
+          связаны. Доли считаются от всех расходов за месяц.
         </p>
       </div>
       <div className="modelGraphic">
-        {value ? (
-          <ModelView
-            name="Структура расходов"
-            home={{ yaw: -0.76, pitch: 0.6 }}
-            range={[0.24, 0.82]}
-            onPick={pick}
-          >
-            {(pose) => <Ring {...pose} share={value.share} active={active} />}
-          </ModelView>
+        {valid ? (
+          <>
+            <ModelView
+              name="Структура расходов"
+              home={{ yaw: -0.76, pitch: 0.6 }}
+              range={[0.24, 0.82]}
+              onPick={pick}
+            >
+              {(pose) => <Ring {...pose} values={values} active={current} />}
+            </ModelView>
+            <p className="expense-detail">
+              {[...expenses, "Услуги агентства"][current]} ·{" "}
+              {rubles(values[current])} · {rate(values[current], sum)}
+            </p>
+          </>
         ) : (
-          <div className="pausedPlot">Укажите сумму для расчёта.</div>
+          <div className="pausedPlot">Проверьте суммы для расчёта.</div>
         )}
-        <p>Выберите сектор или строку, чтобы увидеть детали.</p>
       </div>
       <div className="modelBody">
         <div className="switches" role="group" aria-label="Тариф для расчёта">
@@ -232,81 +223,102 @@ export function BudgetModel({
             <button
               key={t.name}
               aria-pressed={t.name === tariff.name}
-              onClick={() => setTariff(t)}
+              onClick={() => {
+                setTariff(t);
+                track("tariff_selected", t.name);
+              }}
             >
               {t.name}
             </button>
           ))}
         </div>
-        {tariff.name === "START" && (
-          <p>Только в первый месяц сотрудничества.</p>
-        )}
-        <label htmlFor="planBudget">Рекламный бюджет в месяц, ₽</label>
-        <div className="amount">
-          <input
-            id="planBudget"
-            value={input}
-            inputMode="numeric"
-            autoComplete="off"
-            aria-invalid={!value}
-            aria-describedby={value ? "amount-hint" : "amount-error"}
-            onFocus={(e) => e.currentTarget.select()}
-            onChange={(e) => {
-              edit(e.target.value.replace(/\s/g, ""));
-              pick(0);
-            }}
-          />
+        {start && <p>Только первый месяц. Яндекс Директ в START не входит.</p>}
+        <div className="expenses">
+          {expenses.map((label, i) => {
+            const disabled = start && i === 1;
+            return (
+              <div
+                key={i}
+                className="budgetRow"
+                data-active={current === i}
+                data-disabled={disabled}
+              >
+                <label htmlFor={"expense" + i}>
+                  <i style={{ background: palette[i] }} />
+                  {label}
+                </label>
+                <span>{valid ? rate(amounts[i], sum) : "—"}</span>
+                <input
+                  id={"expense" + i}
+                  aria-label={label + ", ₽"}
+                  inputMode="numeric"
+                  disabled={disabled}
+                  value={inputs[i]}
+                  aria-invalid={invalid[i]}
+                  onFocus={(e) => {
+                    pick(i);
+                    e.target.select();
+                  }}
+                  onChange={(e) => update(i, e.target.value)}
+                />
+                <input
+                  type="range"
+                  min="0"
+                  max={Math.max(500000, amounts[i])}
+                  step="1"
+                  disabled={disabled}
+                  aria-label={label + " — ползунок"}
+                  value={amounts[i]}
+                  onChange={(e) => update(i, e.target.value)}
+                />
+              </div>
+            );
+          })}
           <button
-            onClick={() => {
-              edit(String(example));
-              pick(0);
-            }}
+            className="fee"
+            aria-pressed={current === 4}
+            onClick={() => pick(4)}
           >
-            Сбросить
+            <i style={{ background: palette[4] }} />
+            Услуги агентства{" "}
+            <span>{valid ? rate(tariff.price, sum) : "—"}</span>{" "}
+            <b>{rubles(tariff.price)}</b>
           </button>
         </div>
-        <p id="amount-hint">
-          {input === String(example)
-            ? "Для примера взяли " + rubles(example) + ". "
-            : ""}
-          Сумму на рекламу определяете вы.
-        </p>
-        {value ? (
+        {valid ? (
           <div aria-live="polite">
-            {["Реклама", "Услуги агентства"].map((item, i) => (
-              <button
-                key={item}
-                className="expense"
-                aria-pressed={i === active}
-                onClick={() => pick(i)}
-              >
-                <span>{item}</span>
-                <span>{value.percentages[i]}</span>
-                <b>{rubles(i ? fee : value.ad)}</b>
-              </button>
-            ))}
-            <p className="expense-detail">
-              {active === 0
-                ? "Бюджет рекламных площадок. Гонорары блогеров в расчёт не входят."
-                : "Стоимость услуг на выбранном тарифе. Гонорары блогеров и работы сверх тарифа оплачиваются отдельно."}
-            </p>
+            <div className="adTotal">
+              Рекламный бюджет <b>{rubles(ad)}</b>
+            </div>
             <div className="estimateTotal">
-              Услуги и реклама <b>{rubles(value.sum)}</b>
+              Всего за месяц <b>{rubles(sum)}</b>
             </div>
           </div>
         ) : (
-          <p role="alert" id="amount-error">
-            Введите целую сумму от 0 до 999 999 999 ₽.
+          <p role="alert">
+            Введите в каждом поле целую сумму от 0 до {rubles(maxExpense)}.
           </p>
         )}
+        <p>
+          Гонорары блогеров учитываются в строке интеграций. Работы по сайту
+          сверх тарифа в сумму не входят.
+        </p>
         <button
           className="button primary"
-          disabled={!value}
+          disabled={!valid}
+          onClick={() => valid && apply(amounts, tariff.name)}
+        >
+          Обсудить этот бюджет <ArrowUpRight size={17} />
+        </button>
+        <button
+          className="resetBudget"
           onClick={() => {
-            if (value) apply(value.ad, tariff.name);
+            edit(initial);
+            pick(0);
+            setTariff(tariffs[1]);
           }}
         >
-          Перенести расчёт в бриф <ArrowUpRight size={17} aria-hidden="true" />
+          Сбросить расчёт
         </button>
       </div>
     </article>

@@ -30,7 +30,7 @@ function object(origin: Vec, axis: Vec): Mesh {
 type Profile = [number, number, Vec, number?][];
 function turn(mesh: Mesh, profile: Profile, sides: number) {
   const { axis, origin, vertices, triangles } = mesh;
-  const u = unit(cross([0, 1, 0], axis)),
+  const u = unit(cross(Math.abs(axis[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0], axis)),
     v = cross(axis, u);
   const radials: Vec[] = Array.from({ length: sides }, (_, i) => {
     const a = (2 * Math.PI * i) / sides;
@@ -131,7 +131,7 @@ function dart(i: number) {
   );
   turn(mesh, barrel, 24);
   // Four physical vanes, with a different roll around each dart's shaft.
-  const u = unit(cross([0, 1, 0], axis)),
+  const u = unit(cross(Math.abs(axis[1]) > 0.98 ? [0, 0, 1] : [0, 1, 0], axis)),
     v = cross(axis, u);
   for (let k = 0; k < 4; k++) {
     const angle = (k * Math.PI) / 2 + 0.24 + i * 0.44;
@@ -163,3 +163,5 @@ function dart(i: number) {
 export function targetMeshes() {
   return [board(), dart(0), dart(1), dart(2)];
 }
+
+export { object, turn, cross, unit, blue, steel, graphite, porcelain, rubber };

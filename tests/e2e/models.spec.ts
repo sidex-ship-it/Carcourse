@@ -14,6 +14,8 @@ for (const width of [1440, 390, 320]) {
       ).toBe(width);
       const hero = stages.first();
       const shape = hero.locator("g[data-part]").first();
+      await page.locator("header[data-scrolled]").waitFor();
+      await expect(shape).toHaveAttribute("transform", /rotate\(-10\)/);
       const initial = await shape.getAttribute("transform");
       await hero.press("ArrowRight");
       await expect(shape).not.toHaveAttribute("transform", initial!);
@@ -75,16 +77,14 @@ for (const width of [1440, 390, 320]) {
       if (width < 500) await canvas.tap({ position });
       else await canvas.click({ position });
       await expect(targeting.locator("p")).toContainText("Яндексе");
-      await expect(page.locator(".offerings button").nth(2)).toHaveAttribute(
-        "aria-expanded",
-        "true",
-      );
+      await expect(
+        page.locator("#services .offerings button").nth(2),
+      ).toHaveAttribute("aria-expanded", "true");
       await targeting.getByRole("button", { name: /Блогеры/ }).click();
-      await expect(page.locator(".offerings button").nth(3)).toHaveAttribute(
-        "aria-expanded",
-        "true",
-      );
-      await page.locator(".offerings button").nth(1).click();
+      await expect(
+        page.locator("#services .offerings button").nth(3),
+      ).toHaveAttribute("aria-expanded", "true");
+      await page.locator("#services .offerings button").nth(1).click();
       await expect(
         targeting.getByRole("button", { name: /VK Реклама/ }),
       ).toHaveAttribute("aria-pressed", "true");
@@ -92,6 +92,7 @@ for (const width of [1440, 390, 320]) {
         await targeting.screenshot({
           path: "test-results/channels-" + width + ".png",
         });
+      await page.locator(".toggleFunnel").click();
       const funnel = page.locator("#funnel");
       for (const [name, value] of [
         ["Показы", "40000"],
@@ -109,10 +110,10 @@ for (const width of [1440, 390, 320]) {
         "",
       );
       const budget = page.locator("#budget");
-      await budget.locator("input").fill("");
+      await budget.locator("#expense0").fill("");
       await expect(budget.getByRole("alert")).toBeVisible();
-      await budget.locator("input").fill("30000");
-      await expect(budget.locator(".estimateTotal")).toContainText(/100\s000/);
+      await budget.locator("#expense0").fill("30000");
+      await expect(budget.locator(".estimateTotal")).toContainText(/165\s000/);
       const ring = budget.locator(".modelStage");
       await ring.scrollIntoViewIfNeeded();
       const box = await ring.boundingBox();
@@ -135,14 +136,12 @@ for (const width of [1440, 390, 320]) {
         await budget.getByRole("button", { name: /Исходный вид/ }).click();
         await expect(segment).toHaveAttribute("transform", before!);
       }
-      await ring.click({
-        position: { x: box.width * 0.5, y: box.height * 0.22 },
-      });
+      await budget.locator(".fee").click();
       await expect(budget.locator(".expense-detail")).toContainText(
-        "Стоимость услуг",
+        "Услуги агентства",
       );
-      await budget.getByText("Перенести расчёт", { exact: false }).click();
-      await expect(page.locator("#brief-adBudget")).toHaveValue("30000");
+      await budget.getByText("Обсудить этот бюджет", { exact: false }).click();
+      await expect(page.locator("#brief-adBudget")).toHaveValue("95000");
       expect(errors).toEqual([]);
     });
   });

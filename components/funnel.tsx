@@ -169,7 +169,7 @@ export function Funnel() {
   const empty = fields.every((s) => !s);
   const { error, invalid, radii, rates, counts } = funnelData(fields);
   return (
-    <article className="modelBlock salesFlow" id="funnel" data-reveal>
+    <article className="modelBlock salesFlow" id="funnel">
       <div className="modelHeading">
         <span className="kicker">Воронка заявок</span>
         <h3>От показа до заявки.</h3>

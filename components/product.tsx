@@ -27,7 +27,12 @@ const stops = [
 
 // Orthographic projection of a turned bottle. A label's horizontal basis is
 // the local tangent, including the vertical component from camera elevation.
-export function Product({ yaw, pitch, compact }: Pose & { compact: boolean }) {
+export function Product({
+  yaw,
+  pitch,
+  compact,
+  prefix = "hero",
+}: Pose & { compact: boolean; prefix?: string }) {
   const s = Math.sin(pitch),
     c = Math.cos(pitch);
   const front = (y: number, r: number) =>
@@ -76,14 +81,14 @@ export function Product({ yaw, pitch, compact }: Pose & { compact: boolean }) {
   const ribs = compact ? 44 : 90;
   return (
     <g transform={`translate(278 219) rotate(${angle})`}>
-      <Studio id="flask" />
+      <Studio id={prefix + "flask"} />
       <defs>
-        <linearGradient id="glass-body">
+        <linearGradient id={prefix + "glass-body"}>
           {blues.map((color, i) => (
             <stop key={i} offset={stops[i]} stopColor={color} />
           ))}
         </linearGradient>
-        <linearGradient id="shoulder" x2="0" y2="1">
+        <linearGradient id={prefix + "shoulder"} x2="0" y2="1">
           <stop stopColor="#030a31" stopOpacity=".84" />
           <stop offset=".19" stopColor="#0d2086" stopOpacity=".35" />
           <stop offset=".43" stopColor="#d2edff" stopOpacity=".82" />
@@ -91,25 +96,25 @@ export function Product({ yaw, pitch, compact }: Pose & { compact: boolean }) {
           <stop offset=".76" stopColor="#184afd" stopOpacity=".28" />
           <stop offset="1" stopColor="#2b49d9" stopOpacity="0" />
         </linearGradient>
-        <linearGradient id="bodyTint" x2=".18" y2="1">
+        <linearGradient id={prefix + "bodyTint"} x2=".18" y2="1">
           <stop stopColor="#02083b" stopOpacity=".25" />
           <stop offset=".32" stopColor="#2766ff" stopOpacity=".1" />
           <stop offset=".8" stopColor="#051562" stopOpacity=".03" />
           <stop offset=".96" stopColor="#000632" stopOpacity=".6" />
           <stop offset="1" stopColor="#607aff" stopOpacity=".12" />
         </linearGradient>
-        <linearGradient id="bottleShine">
+        <linearGradient id={prefix + "bottleShine"}>
           <stop stopColor="#fff" stopOpacity="0" />
           <stop offset=".51" stopColor="white" stopOpacity=".4" />
           <stop offset=".55" stopColor="#ddeeff" stopOpacity=".13" />
           <stop offset="1" stopColor="white" stopOpacity="0" />
         </linearGradient>
-        <linearGradient id="neck" x2="0" y2="1">
+        <linearGradient id={prefix + "neck"} x2="0" y2="1">
           <stop stopColor="#030620" />
           <stop offset=".8" stopColor="#011152" stopOpacity=".62" />
           <stop offset="1" stopColor="#020624" stopOpacity="0" />
         </linearGradient>
-        <linearGradient id="capTop" x2=".8" y2=".6">
+        <linearGradient id={prefix + "capTop"} x2=".8" y2=".6">
           <stop stopColor="#7f8796" />
           <stop offset=".24" stopColor="#f9fcff" />
           <stop offset=".6" stopColor="#bdc7dc" />
@@ -117,7 +122,7 @@ export function Product({ yaw, pitch, compact }: Pose & { compact: boolean }) {
           <stop offset="1" stopColor="#a4afc2" />
         </linearGradient>
         <pattern
-          id="finish"
+          id={prefix + "finish"}
           width="6"
           height="2.2"
           patternUnits="userSpaceOnUse"
@@ -132,11 +137,15 @@ export function Product({ yaw, pitch, compact }: Pose & { compact: boolean }) {
       </defs>
       {/* Thick glass base and radiused shoulders */}
       <path d={band(146, 166, 99, 89)} fill="#01082c" />
-      <path d={band(147, 164, 101, 93)} fill="url(#flaskblue)" />
+      <path d={band(147, 164, 101, 93)} fill={`url(#${prefix}flaskblue)`} />
       <path d={front(163, 94)} fill="none" stroke="#698af8" strokeWidth="1.6" />
-      <path d={band(-78, 150, radius)} fill="url(#glass-body)" />
-      <path d={band(-78, 151, radius)} fill="url(#bodyTint)" />
-      <path d={band(139, 150, 101)} fill="url(#flaskblue)" opacity=".32" />
+      <path d={band(-78, 150, radius)} fill={`url(#${prefix}glass-body)`} />
+      <path d={band(-78, 151, radius)} fill={`url(#${prefix}bodyTint)`} />
+      <path
+        d={band(139, 150, 101)}
+        fill={`url(#${prefix}flaskblue)`}
+        opacity=".32"
+      />
       <path
         d={front(150, 100)}
         stroke="#bcdfff"
@@ -149,17 +158,27 @@ export function Product({ yaw, pitch, compact }: Pose & { compact: boolean }) {
           front(-78, 101) +
           `C101 ${shoulderTop - 23} 87 ${-106 * c} 64 ${-106 * c}H-64C-87 ${-106 * c} -101 ${shoulderTop - 23} -101 ${shoulderTop}Z`
         }
-        fill="url(#glass-body)"
+        fill={`url(#${prefix}glass-body)`}
       />
-      <ellipse cy={-106 * c} rx="65" ry={65 * s} fill="url(#flaskblue)" />
+      <ellipse
+        cy={-106 * c}
+        rx="65"
+        ry={65 * s}
+        fill={`url(#${prefix}flaskblue)`}
+      />
       <path
         d={
           front(-78, 101) +
           `C101 ${shoulderTop - 23} 87 ${-106 * c} 64 ${-106 * c}H-64C-87 ${-106 * c} -101 ${shoulderTop - 23} -101 ${shoulderTop}Z`
         }
-        fill="url(#shoulder)"
+        fill={`url(#${prefix}shoulder)`}
       />
-      <ellipse cy={-102 * c} rx="72" ry={s * 72 + 4} fill="url(#neck)" />
+      <ellipse
+        cy={-102 * c}
+        rx="72"
+        ry={s * 72 + 4}
+        fill={`url(#${prefix}neck)`}
+      />
       <path
         d={`M-98 ${heel}V${shoulderTop}Q-98 ${shoulderTop - 18} -80 ${shoulderTop - 22}Q-95 ${shoulderTop - 14} -95 ${shoulderTop}V${heel}Z`}
         fill="#b9dfff"
@@ -203,15 +222,15 @@ export function Product({ yaw, pitch, compact }: Pose & { compact: boolean }) {
       </g>
       <path
         d={`M-77 ${heel - 6}V${shoulderTop + 9}Q-61 ${shoulderTop - 7} -37 ${shoulderTop + 9}V${heel + 4}Z`}
-        fill="url(#bottleShine)"
+        fill={`url(#${prefix}bottleShine)`}
         opacity=".48"
       />
-      <path d={band(-120, -105, 64)} fill="url(#flasksilver)" />
+      <path d={band(-120, -105, 64)} fill={`url(#${prefix}flasksilver)`} />
       <path d={band(-112, -108, 64)} fill="#090f2a" opacity=".65" />
       {/* The cap grooves follow the same angular position as the foil. */}
-      <path d={band(-117, -112, 79, 75)} fill="url(#flasksilver)" />
-      <path d={band(-175, -116, 81)} fill="url(#flasksilver)" />
-      <path d={band(-175, -116, 81)} fill="url(#finish)" />
+      <path d={band(-117, -112, 79, 75)} fill={`url(#${prefix}flasksilver)`} />
+      <path d={band(-175, -116, 81)} fill={`url(#${prefix}flasksilver)`} />
+      <path d={band(-175, -116, 81)} fill={`url(#${prefix}finish)`} />
       {[-171, -124, -120, -116].map((y, i) => (
         <path
           key={y}
@@ -241,12 +260,12 @@ export function Product({ yaw, pitch, compact }: Pose & { compact: boolean }) {
           );
         })}
       </g>
-      <path d={band(-178, -174, 78, 81)} fill="url(#flasksilver)" />
+      <path d={band(-178, -174, 78, 81)} fill={`url(#${prefix}flasksilver)`} />
       <ellipse
         cy={-178 * c}
         rx="78"
         ry={78 * s}
-        fill="url(#capTop)"
+        fill={`url(#${prefix}capTop)`}
         stroke="#fdfdff"
         strokeWidth="1.6"
       />

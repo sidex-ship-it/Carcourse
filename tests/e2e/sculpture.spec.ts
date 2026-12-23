@@ -4,7 +4,7 @@ test("Путь к выбору бренда работает с клавиату
 }) => {
   await page.goto("/");
   await page.locator("header[data-scrolled]").waitFor();
-  await expect(page.locator("canvas")).toHaveCount(0);
+  await expect(page.locator("#targeting canvas")).toHaveCount(1);
   const phases = page.locator(".phaseTabs button");
   for (const [i, word] of ["блогеров", "покупателей", "брендов"].entries()) {
     await phases.nth(i).press("Enter");
@@ -52,13 +52,10 @@ test("Анимации канала, тарифов и отчёта учитыв
     .locator(".planObject > g");
   await blocks.first().scrollIntoViewIfNeeded();
   await expect(blocks.first()).toHaveCSS("animation-name", "assembleBlock");
-  await expect(blocks.last()).toHaveCSS("animation-delay", "0.42s");
-  const bar = page.locator(".graphBar").nth(1);
-  await bar.scrollIntoViewIfNeeded();
-  await bar.click();
-  await expect(bar.locator("text")).toHaveCSS("translate", "0px -8px");
+  const bar = page.locator(".budgetBar");
+  await expect(bar).toHaveCSS("animation-name", "fillBar");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(bar.locator("text")).toHaveCSS("translate", "none");
+  await expect(bar).toHaveCSS("animation-name", "none");
   await expect(blocks.first()).toHaveCSS("animation-name", "none");
   await expect(page.locator(".channelTrace")).toHaveCSS(
     "animation-name",

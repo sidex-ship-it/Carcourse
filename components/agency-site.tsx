@@ -16,25 +16,22 @@ import {
   Copy,
   Download,
 } from "lucide-react";
-import { agency, services } from "@/config/agency";
+import { agency, services, tariffs } from "@/config/agency";
 import {
   formatBrief,
   telegramUrl,
   validateBrief,
   type Brief,
+  track,
+  expenses,
+  maxExpense,
 } from "@/lib/brief";
 import { TrafficFlow } from "./traffic-flow";
-import { Pricing, Report } from "./commercial-sections";
+import { Report } from "./report";
+import { Examples, Faq, Principles } from "./editorial";
+import { Pricing } from "./commercial-sections";
 import { Partnerships } from "./brand-scenes";
 import { Targeting } from "./targeting";
-const steps = [
-  "Знакомимся с брендом и уточняем цели.",
-  "Изучаем продукт, покупателей и путь до покупки.",
-  "Готовим подробный план продвижения на 1–2 месяца.",
-  "Согласовываем стратегию, рекламные каналы и бюджет.",
-  "Запускаем и оптимизируем рекламные кампании.",
-  "Изучаем результаты и корректируем стратегию.",
-];
 export function AgencySite() {
   const [activeSection, setActiveSection] = useState("");
   const headerRef = useRef<HTMLElement>(null);
@@ -48,6 +45,9 @@ export function AgencySite() {
   const serviceButtons = useRef<(HTMLButtonElement | null)[]>([]);
   const [brief, setBrief] = useState<Brief>({
     name: "",
+    contact: "",
+    category: "",
+    comment: "",
     business: "",
     task: "",
     channels: [],
@@ -56,8 +56,51 @@ export function AgencySite() {
   const [errors, setErrors] = useState<ReturnType<typeof validateBrief>>({});
   const [output, setOutput] = useState(""),
     [copyStatus, setCopyStatus] = useState("");
-  const contact = telegramUrl(agency.telegram.username);
+  const [contact, setContact] = useState(telegramUrl(agency.telegram.username));
+  const [enabled, setEnabled] = useState(false),
+    [sending, setSending] = useState(false),
+    [sent, setSent] = useState(false);
+  const [failure, setFailure] = useState("");
   useEffect(() => {
+    fetch("/api/leads", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        setEnabled(info?.enabled === true);
+        if (info?.contact) setContact(telegramUrl(info.contact));
+      })
+      .catch(() => {});
+  }, []);
+  const pending = useRef(false);
+
+  useEffect(() => {
+    const magnetic = document.querySelectorAll<HTMLElement>(
+      ".hero .primary,.finale .button",
+    );
+    const magnet = window.matchMedia(
+      "(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)",
+    );
+    function follow(event: PointerEvent) {
+      if (!magnet.matches) return;
+      const button = event.currentTarget as HTMLElement;
+      const rect = button.getBoundingClientRect();
+      button.style.setProperty(
+        "--magx",
+        ((event.clientX - rect.left) / rect.width - 0.5) * 9 + "px",
+      );
+      button.style.setProperty(
+        "--magy",
+        ((event.clientY - rect.top) / rect.height - 0.5) * 6 + "px",
+      );
+    }
+    function clear(event: PointerEvent) {
+      const button = event.currentTarget as HTMLElement;
+      button.style.removeProperty("--magx");
+      button.style.removeProperty("--magy");
+    }
+    magnetic.forEach((b) => {
+      b.addEventListener("pointermove", follow);
+      b.addEventListener("pointerleave", clear);
+    });
     const sections = agency.navigation
       .map((item) => document.getElementById(item.id))
       .filter((element): element is HTMLElement => !!element);
@@ -119,6 +162,10 @@ export function AgencySite() {
     };
     motion.addEventListener("change", motionChanged);
     return () => {
+      magnetic.forEach((b) => {
+        b.removeEventListener("pointermove", follow);
+        b.removeEventListener("pointerleave", clear);
+      });
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
@@ -127,9 +174,17 @@ export function AgencySite() {
     };
   }, []);
   useEffect(() => {
+    const viewport = window.visualViewport;
+    function fit() {
+      if (activeDialog === "brief" && viewport)
+        briefRef.current?.style.setProperty("--usable", viewport.height + "px");
+    }
+    fit();
+    viewport?.addEventListener("resize", fit);
     const previous = document.body.style.overflow;
     if (activeDialog) document.body.style.overflow = "hidden";
     return () => {
+      viewport?.removeEventListener("resize", fit);
       document.body.style.overflow = previous;
     };
   }, [activeDialog]);
@@ -139,22 +194,55 @@ export function AgencySite() {
     document.getElementById("brief-heading")?.focus({ preventScroll: true });
   }, [output]);
   function openBrief() {
+    if (pending.current) return;
+    if (sent) {
+      setBrief({
+        name: "",
+        business: "",
+        contact: "",
+        category: "",
+        task: "",
+        channels: [],
+        adBudget: null,
+        comment: "",
+      });
+      setPlan("");
+      setSent(false);
+    }
+    track("brief_open");
+    setFailure("");
+    setErrors({});
+    setOutput("");
     menuRef.current?.close();
     setActiveDialog("brief");
     briefRef.current?.showModal();
+    if (briefRef.current) briefRef.current.scrollTop = 0;
   }
-  function choosePackage(value: string) {
-    setPlan(value);
-    setOutput("");
+  function choosePackage(value: string, allocation?: number[]) {
     openBrief();
+    track("tariff_selected", value);
+    setPlan(value);
+    setBrief((b) => ({
+      ...b,
+      allocation,
+      adBudget: allocation
+        ? allocation.reduce((x, y) => x + y, 0)
+        : b.allocation
+          ? null
+          : b.adBudget,
+    }));
   }
   function updateBrief<K extends keyof Brief>(key: K, value: Brief[K]) {
-    setBrief((previous) => ({ ...previous, [key]: value }));
+    setBrief((previous) => ({
+      ...previous,
+      [key]: value,
+      allocation: key === "adBudget" ? undefined : previous.allocation,
+    }));
     if (key in errors)
       setErrors((previous) => ({ ...previous, [key]: undefined }));
   }
   function closeBrief() {
-    briefRef.current?.close();
+    if (!pending.current) briefRef.current?.close();
   }
   function openMenu() {
     setActiveDialog("menu");
@@ -179,18 +267,58 @@ export function AgencySite() {
     setActiveService(next);
     serviceButtons.current[next]?.focus();
   }
-  function submitBrief(event: FormEvent) {
+  async function submitBrief(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending.current) return;
+    const draft =
+      (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") ===
+        "draft" || !enabled;
     const issues = validateBrief(brief);
+    if (draft) delete issues.contact;
     setErrors(issues);
+    setFailure("");
+    setCopyStatus("");
     if (Object.keys(issues).length) {
       requestAnimationFrame(() =>
-        document.getElementById(`brief-${Object.keys(issues)[0]}`)?.focus(),
+        document.getElementById("brief-" + Object.keys(issues)[0])?.focus(),
       );
       return;
     }
-    setOutput(formatBrief(brief, plan));
-    setCopyStatus("");
+    const text = formatBrief(brief, plan);
+    if (draft) {
+      setOutput(text);
+      return;
+    }
+    const companyUrl = new FormData(event.currentTarget).get("companyUrl");
+    pending.current = true;
+    setSending(true);
+    try {
+      const response = await fetch("/api/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...brief, plan, companyUrl }),
+        signal: AbortSignal.timeout(14000),
+      });
+      if (response.ok && (await response.json()).ok === true) {
+        setSent(true);
+        setOutput(text);
+        track("lead_sent", plan);
+      } else
+        setFailure(
+          response.status === 429
+            ? "Слишком много попыток. Попробуйте через минуту."
+            : response.status === 422
+              ? "Проверьте контакт и данные брифа."
+              : "Не удалось подтвердить отправку. Сохраните бриф или попробуйте позже.",
+        );
+    } catch {
+      setFailure(
+        "Нет подтверждения от сервера. Проверьте соединение или сохраните бриф.",
+      );
+    } finally {
+      pending.current = false;
+      setSending(false);
+    }
   }
   async function copyBrief() {
     try {
@@ -273,8 +401,8 @@ export function AgencySite() {
                 <span className="hero-line hero-line-muted">для брендов.</span>
               </h1>
               <p className="hero-description">
-                Разрабатываем стратегии продвижения, привлекаем покупателей и
-                создаём возможности для сотрудничества между брендами.
+                От запуска нового продукта до масштабирования продаж. Управляем
+                рекламой, работаем с инфлюенсерами и объединяем бренды.
               </p>
               <div className="hero-actions">
                 <button className="button primary" onClick={openBrief}>
@@ -286,6 +414,9 @@ export function AgencySite() {
                   <ArrowDown size={16} />
                 </a>
               </div>
+              <p className="hero-promise">
+                Персональный план продвижения до заключения договора.
+              </p>
             </div>
             <TrafficFlow />
           </div>
@@ -334,41 +465,23 @@ export function AgencySite() {
             ))}
           </div>
         </section>
-        <Partnerships />
-        <section className="approach" id="approach">
-          <div className="chapter section-shell spread">
-            <div data-reveal>
-              <span className="kicker">04 / Подход</span>
-              <h2>
-                <span>Как мы</span> <span>работаем.</span>
-              </h2>
-              <p className="lead">
-                Ещё до заключения договора и оплаты вы получите подробный план
-                работы на ближайшие 1–2 месяца.
-              </p>
-            </div>
-            <ol className="route">
-              {steps.map((title, i) => (
-                <li data-reveal key={title}>
-                  <span>0{i + 1}</span>
-                  {title}
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-        <Pricing
-          choose={choosePackage}
-          apply={(adBudget, tariff) => {
-            setBrief((prev) => ({ ...prev, adBudget }));
-            setErrors({});
-            choosePackage(tariff);
+        <Examples
+          request={(category) => {
+            openBrief();
+            updateBrief("category", category);
           }}
         />
+        <Partnerships />
+        <Principles />
+        <Pricing
+          choose={choosePackage}
+          apply={(allocation, tariff) => choosePackage(tariff, allocation)}
+        />
         <Report />
+        <Faq />
         <section id="contact" className="finale">
           <div className="section-shell chapter" data-reveal>
-            <span className="kicker">07 / Контакты</span>
+            <span className="kicker">09 / Контакты</span>
             <h2>
               <span>Давайте развивать</span> <span>ваш бренд.</span>
             </h2>
@@ -376,20 +489,23 @@ export function AgencySite() {
               Расскажите о вашем продукте, целях и задачах. Мы предложим
               подходящий формат сотрудничества.
             </p>
-            {contact ? (
-              <a
-                className="button"
-                href={contact}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Написать в Telegram <ArrowUpRight size={20} />
-              </a>
-            ) : (
+            <div className="contactActions">
+              {contact ? (
+                <a
+                  className="button"
+                  href={contact}
+                  onClick={() => track("telegram_click")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Написать в Telegram <ArrowUpRight size={20} />
+                </a>
+              ) : null}
               <button className="button" onClick={openBrief}>
-                Подготовить бриф <ArrowUpRight size={20} />
+                {enabled ? "Оставить заявку" : "Подготовить бриф"}{" "}
+                <ArrowUpRight size={20} />
               </button>
-            )}
+            </div>
           </div>
         </section>
       </main>
@@ -403,7 +519,13 @@ export function AgencySite() {
             aria-hidden="true"
           />
         </a>
-        <span>{agency.tagline}</span>
+        <span>{agency.tagline} Россия</span>
+        <a className="footerLink" href="#examples">
+          Примеры
+        </a>
+        <a className="footerLink" href="#budget">
+          Рассчитать бюджет
+        </a>
         <a href="#top" className="back-top">
           В начало
           <ArrowUpRight size={14} />
@@ -433,7 +555,12 @@ export function AgencySite() {
         </div>
         <nav aria-label="Мобильная навигация">
           {agency.navigation.map((item) => (
-            <a key={item.id} href={`#${item.id}`} onClick={navigate}>
+            <a
+              key={item.id}
+              href={`#${item.id}`}
+              aria-current={activeSection === item.id ? "location" : undefined}
+              onClick={navigate}
+            >
               {item.label}
               <ArrowUpRight size={23} />
             </a>
@@ -445,6 +572,9 @@ export function AgencySite() {
         </button>
       </dialog>
       <dialog
+        onCancel={(e) => {
+          if (pending.current) e.preventDefault();
+        }}
         ref={briefRef}
         className="brief-dialog"
         aria-labelledby="brief-heading"
@@ -465,20 +595,29 @@ export function AgencySite() {
           </button>
           <span className="eyebrow">{agency.name} / ОБСУДИТЬ ПРОЕКТ</span>
           <h2 id="brief-heading" tabIndex={-1}>
-            {output ? "Бриф готов." : "С чего начнём?"}
+            {sent
+              ? "Заявка отправлена."
+              : output
+                ? "Бриф готов."
+                : "С чего начнём?"}
           </h2>
           {!output ? (
             <>
               <p className="brief-intro">
-                {plan ? (
-                  <button type="button" onClick={() => setPlan("")}>
-                    Тариф {plan} · Убрать выбор
-                  </button>
-                ) : (
-                  "Несколько вводных, чтобы разговор был предметным."
-                )}
+                {plan && <strong>Тариф {plan}. </strong>}
+                {enabled
+                  ? "Для заявки нужны имя, бренд и контакт."
+                  : "Онлайн-отправка пока недоступна. Бриф можно скопировать или скачать."}
               </p>
-              <form onSubmit={submitBrief} noValidate>
+              <form onSubmit={submitBrief} noValidate aria-busy={sending}>
+                <input
+                  className="trap"
+                  name="companyUrl"
+                  type="text"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
                 <label htmlFor="brief-name">
                   Как к вам обращаться
                   <input
@@ -525,13 +664,41 @@ export function AgencySite() {
                     {errors.business}
                   </p>
                 )}
+                <label htmlFor="brief-contact">
+                  Telegram, телефон или email
+                  <input
+                    id="brief-contact"
+                    autoComplete="email"
+                    autoCapitalize="off"
+                    maxLength={180}
+                    placeholder="Контакт для обратной связи"
+                    value={brief.contact}
+                    onChange={(e) => updateBrief("contact", e.target.value)}
+                    aria-invalid={!!errors.contact}
+                    required={enabled}
+                  />
+                </label>
+                {errors.contact && (
+                  <p role="alert" className="field-error">
+                    {errors.contact}
+                  </p>
+                )}
+                <label>
+                  Категория продукта
+                  <input
+                    placeholder="Например, спортивная одежда"
+                    maxLength={100}
+                    value={brief.category}
+                    onChange={(e) => updateBrief("category", e.target.value)}
+                  />
+                </label>
                 <label htmlFor="brief-task">
                   Какая задача стоит перед брендом?
                   <textarea
                     id="brief-task"
                     name="task"
                     rows={3}
-                    maxLength={3000}
+                    maxLength={900}
                     value={brief.task}
                     onChange={(event) =>
                       updateBrief("task", event.target.value)
@@ -539,7 +706,6 @@ export function AgencySite() {
                     aria-invalid={!!errors.task}
                     aria-describedby={errors.task ? "error-task" : undefined}
                     placeholder="Продукт, регион, цели и текущая реклама"
-                    required
                   />
                 </label>
                 {errors.task && (
@@ -571,6 +737,31 @@ export function AgencySite() {
                     ))}
                   </div>
                 </fieldset>
+                <label>
+                  Тариф
+                  <select
+                    value={plan}
+                    onChange={(e) => {
+                      setPlan(e.target.value);
+                      if (e.target.value)
+                        track("tariff_selected", e.target.value);
+                      if (brief.allocation)
+                        setBrief({
+                          ...brief,
+                          allocation: undefined,
+                          adBudget: null,
+                        });
+                    }}
+                  >
+                    <option value="">Подобрать вместе</option>
+                    {tariffs.map((t) => (
+                      <option key={t.name} value={t.name}>
+                        {t.name} · {t.price.toLocaleString("ru-RU")} ₽
+                        {t.name === "START" ? " · только первый месяц" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <label htmlFor="brief-adBudget">
                   Рекламный бюджет, ₽ / месяц
                   <input
@@ -578,6 +769,8 @@ export function AgencySite() {
                     name="adBudget"
                     type="number"
                     min={0}
+                    max={maxExpense * 4}
+                    inputMode="numeric"
                     step={1}
                     value={brief.adBudget ?? ""}
                     placeholder="Обсудить вместе"
@@ -600,19 +793,68 @@ export function AgencySite() {
                     {errors.adBudget}
                   </p>
                 )}
-                <button className="button primary brief-submit" type="submit">
-                  Подготовить бриф
-                  <ArrowUpRight size={18} />
+                {brief.allocation && (
+                  <div className="splitInfo">
+                    {brief.allocation.map((n, i) => (
+                      <div key={i}>
+                        {expenses[i]} · {n.toLocaleString("ru-RU")} ₽
+                      </div>
+                    ))}
+                    <small>
+                      Изменение общей суммы или тарифа сбросит разбивку.
+                    </small>
+                  </div>
+                )}
+                <label>
+                  Дополнительный комментарий
+                  <textarea
+                    rows={2}
+                    maxLength={800}
+                    value={brief.comment}
+                    onChange={(e) => updateBrief("comment", e.target.value)}
+                    placeholder="Что ещё стоит учесть?"
+                  />
+                </label>
+                {failure && (
+                  <p className="field-error" role="alert">
+                    {failure}
+                  </p>
+                )}
+                {enabled && (
+                  <>
+                    <p className="brief-privacy">
+                      При отправке данные брифа будут переданы агентству через
+                      Telegram для связи с вами.
+                    </p>
+                    <button
+                      type="submit"
+                      className="button primary brief-submit"
+                      disabled={sending}
+                    >
+                      {sending ? "Отправляем…" : "Отправить заявку"}{" "}
+                      <ArrowUpRight size={18} />
+                    </button>
+                  </>
+                )}
+                <button
+                  type="submit"
+                  value="draft"
+                  className={
+                    enabled ? "edit-brief" : "button primary brief-submit"
+                  }
+                  disabled={sending}
+                >
+                  Подготовить бриф <Copy size={16} />
                 </button>
-                <p className="brief-privacy">
-                  Ничего не отправляется автоматически. Вы сможете скопировать
-                  или скачать бриф и сами передать его для обсуждения.
-                </p>
               </form>
             </>
           ) : (
             <div className="brief-result">
-              <p>Сохраните вводные или скопируйте их в сообщение.</p>
+              <p>
+                {sent
+                  ? "Telegram подтвердил доставку заявки в чат агентства."
+                  : "Бриф не отправлен. Сохраните текст или скопируйте его в сообщение."}
+              </p>
               <label htmlFor="brief-output" className="sr-only">
                 Текст готового брифа
               </label>
@@ -631,6 +873,7 @@ export function AgencySite() {
                 <a
                   className="button telegram-button"
                   href={contact}
+                  onClick={() => track("telegram_click", plan)}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -644,11 +887,12 @@ export function AgencySite() {
               <button
                 className="edit-brief"
                 onClick={() => {
+                  setSent(false);
                   setOutput("");
                   setCopyStatus("");
                 }}
               >
-                Изменить бриф
+                {sent ? "Вернуться к данным" : "Изменить бриф"}
               </button>
             </div>
           )}

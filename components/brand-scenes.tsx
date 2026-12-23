@@ -1,34 +1,50 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import {
+  Headphones,
+  Shirt,
+  Mouse,
+  Armchair,
+  SprayCan,
+  Gem,
+  Coffee,
+  CupSoda,
+} from "lucide-react";
 import { Studio, fixed } from "./studio";
 import { useScene } from "@/lib/use-scene";
 import { ModelView, type Pose } from "./model-view";
 
 const formats = [
   [
-    "Совместные коллекции",
-    "Общая идея связывает товары двух брендов в одну серию.",
+    "Наушники × Спортивная одежда",
+    "Совместная рекламная кампания",
+    "Предлагаем брендам показать одну тренировку с музыкой и подобрать комплект для пробежки.",
+    "Познакомить бегунов с обоими продуктами.",
   ],
   [
-    "Рекламные кампании",
-    "Показываем, как два продукта дополняют друг друга в повседневной жизни.",
+    "Игровая периферия × Игровые кресла",
+    "Розыгрыш игрового сетапа",
+    "Обсуждаем состав приза, правила участия и размещения в каналах двух брендов.",
+    "Показать комплект тем, кто обустраивает игровое место.",
   ],
   [
-    "Специальные проекты",
-    "Объединяем продукты вокруг события, выставки или сезонного запуска.",
+    "Парфюмерия × Ювелирные украшения",
+    "Подарочная коллекция",
+    "Подбираем аромат и украшение по настроению, обсуждаем упаковку и условия продажи набора.",
+    "Предложить покупателю готовый подарок.",
   ],
   [
-    "Совместные розыгрыши",
-    "Собираем призовой набор из продуктов двух брендов и согласовываем механику участия.",
+    "Кофе × Термокружки",
+    "Лимитированный набор",
+    "Предлагаем объединить сезонный сорт кофе и термокружку в одной упаковке для поездок.",
+    "Познакомить покупателей кофе с аксессуаром и наоборот.",
   ],
-  [
-    "Перекрёстное продвижение",
-    "Каждый бренд знакомит свою аудиторию с продуктом партнёра.",
-  ],
-  [
-    "Лимитированные продукты",
-    "Вместе с партнёром обсуждаем выпуск ограниченной серии товара.",
-  ],
+];
+const pairs = [
+  [Headphones, Shirt],
+  [Mouse, Armchair],
+  [SprayCan, Gem],
+  [Coffee, CupSoda],
 ];
 // The faces of the two bands incline in opposite directions. Split their
 // overlap along the common diameter, so each passes through the other once.
@@ -156,10 +172,11 @@ function Links({
   yaw,
   pitch,
   join,
+  chosen,
   compact,
-}: Pose & { join: number; compact: boolean }) {
-  const distance = 138 - join * 59;
-  const rotation = -22 + Math.sin(yaw - 0.15) * 24;
+}: Pose & { join: number; chosen: number; compact: boolean }) {
+  const distance = 153 - join * 74;
+  const rotation = [-22, 18, -9, 10][chosen] + Math.sin(yaw - 0.15) * 24;
   const scale = Math.min(
     1,
     207 / (137 + distance * Math.abs(Math.sin((rotation * Math.PI) / 180))),
@@ -235,7 +252,7 @@ export function Partnerships() {
     <section id="partners">
       <div className="section-shell chapter spread">
         <div data-reveal>
-          <span className="kicker">03 / Коллаборации</span>
+          <span className="kicker">04 / Коллаборации</span>
           <h2>
             <span>Объединяем</span> <span>бренды.</span>
           </h2>
@@ -243,26 +260,8 @@ export function Partnerships() {
             Находим точки пересечения между брендами и создаём возможности для
             совместного продвижения.
           </p>
-          <div className="formats">
-            {formats.map(([name], i) => (
-              <button
-                key={name}
-                aria-pressed={i === chosen}
-                onClick={() => {
-                  set(i);
-                  draw(startValue.current);
-                  toggle(true);
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-          <p className="formatCopy" aria-live="polite">
-            <span key={chosen}>{formats[chosen][1]}</span>
-          </p>
           <p className="consent">
-            Партнёрство возможно только с согласия обеих сторон.
+            Реализация коллаборации зависит от согласия обеих сторон.
           </p>
         </div>
         <div ref={ref} className="joined">
@@ -275,8 +274,13 @@ export function Partnerships() {
             {(pose) => (
               <Links
                 {...pose}
+                chosen={chosen}
                 join={
-                  manual === null ? progress : reduced ? Number(manual) : amount
+                  manual === null
+                    ? progress * progress * (3 - 2 * progress)
+                    : reduced
+                      ? Number(manual)
+                      : amount
                 }
                 compact={compact}
               />
@@ -287,6 +291,52 @@ export function Partnerships() {
             <span aria-hidden="true">{joined ? "↔" : "→←"}</span>
           </button>
         </div>
+      </div>
+      <div className="section-shell pairShow">
+        <span className="kicker">Возможные коллаборации</span>
+        <div className="spread">
+          <div className="formats">
+            {formats.map(([name], i) => (
+              <button
+                key={name}
+                aria-pressed={chosen === i}
+                onClick={() => {
+                  set(i);
+                  draw(startValue.current);
+                  toggle(true);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <div className="pairStory" key={chosen} aria-live="polite">
+            <div aria-hidden="true">
+              {pairs[chosen].map((Icon, j) => (
+                <Icon key={j} strokeWidth={1.3} size={44} />
+              ))}
+            </div>
+            <h3>{formats[chosen][1]}</h3>
+            <p>{formats[chosen][2]}</p>
+            <p>
+              <b>Цель</b> · {formats[chosen][3]}
+            </p>
+          </div>
+        </div>
+        <ol className="partnerPath">
+          {[
+            "Подбор потенциальных партнёров",
+            "Подготовка предложения",
+            "Установление контакта",
+            "Переговоры об условиях",
+            "Согласование сотрудничества",
+          ].map((step, i) => (
+            <li data-reveal key={step}>
+              <span>0{i + 1}</span>
+              {step}
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

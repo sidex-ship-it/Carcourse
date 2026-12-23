@@ -6,7 +6,7 @@ test("Навигация, тарифы, коллаборации и слайды
     await a.click();
     await expect(page.locator(id!)).toBeInViewport();
   }
-  for (const row of await page.locator(".offerings button").all()) {
+  for (const row of await page.locator("#services .offerings button").all()) {
     if ((await row.getAttribute("aria-expanded")) === "true") await row.click();
     await row.click();
     await expect(row).toHaveAttribute("aria-expanded", "true");
@@ -30,27 +30,74 @@ test("Навигация, тарифы, коллаборации и слайды
     }
     await page.locator(".switches button").nth(i).click();
     await expect(page.locator(".estimateTotal")).toContainText(
-      [/135\s000/, /170\s000/, /230\s000/][i],
+      [/105\s000/, /170\s000/, /230\s000/][i],
     );
   }
-  const report = page.locator("#analytics .report");
-  await expect(report).toContainText("Пример отчёта");
-  for (const str of [
-    "Результаты интеграций",
-    "Заявки и продажи",
-    "Выполненные работы",
-  ]) {
+  await page.locator(".compare>button").click();
+  await page.locator(".compare th button").first().click();
+  await expect(page.locator(".compare td[colspan]")).toBeVisible();
+  const report = page.locator("#analytics .presentation").first();
+  for (let i = 1; i <= 10; i++) {
+    await expect(report.locator(".slideMeta")).toContainText(
+      String(i).padStart(2, "0") + " / 10",
+    );
     await report.getByLabel("Следующий слайд").click();
-    await expect(report).toContainText(str);
   }
-  await report.getByLabel("Предыдущий слайд").click();
-  await expect(report).toContainText("Заявки и продажи");
-  const contact = page.locator("#contact .button");
-  if (await contact.getAttribute("href"))
-    await expect(contact).toHaveAttribute("href", /^https:\/\/t.me\//);
-  else {
-    await contact.click();
-    await expect(page.locator(".brief-dialog")).toBeVisible();
+  await report.getByLabel("На весь экран").click();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".fullReport h3")).toHaveText("Результаты месяца");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".printReport .reportPage")).toHaveCount(10);
+  const pdf = await page.pdf({
+    preferCSSPageSize: true,
+    printBackground: true,
+  });
+  expect(pdf.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(10);
+  await page.locator("#faq button").last().click();
+  await expect(page.locator("#faq-11")).toBeVisible();
+  await page.locator("#contact .button").last().click();
+  await expect(page.locator(".brief-dialog")).toBeVisible();
+});
+test("Категории, бюджет и перенос в бриф", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  for (const name of [
+    "Электроника",
+    "Fashion",
+    "Аксессуары",
+    "Парфюмерия",
+    "Косметика",
+  ]) {
+    await page.getByLabel("Следующий продукт").click();
+    await expect(page.locator(".productSwitch")).toContainText(name);
+    if (name !== "Косметика")
+      await expect
+        .poll(() =>
+          page
+            .locator("#journey canvas")
+            .evaluate((el: HTMLCanvasElement) => el.width),
+        )
+        .toBeGreaterThan(560);
   }
-  await expect(page.locator("main")).not.toContainText("скидк");
+  for (const tab of await page.locator(".caseTabs button").all()) {
+    await tab.click();
+    await expect(tab).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".week")).toHaveCount(4);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
+  }
+  await page.locator(".caseFoot button").click();
+  await expect(page.getByLabel("Категория продукта")).toHaveValue("Аксессуары");
+  await page.keyboard.press("Escape");
+  await page.locator("#budget .switches button").first().click();
+  await expect(page.locator("#expense1")).toBeDisabled();
+  for (const v of ["-1", "1000000000", ""]) {
+    await page.locator("#expense0").fill(v);
+    await expect(page.locator("#budget .primary")).toBeDisabled();
+  }
+  await page.locator("#expense0").fill("0");
+  await page.locator("#budget .primary").click();
+  await expect(page.locator("#brief-adBudget")).toHaveValue("35000");
+  await expect(page.locator(".splitInfo")).toContainText("Яндекс Директ · 0");
 });

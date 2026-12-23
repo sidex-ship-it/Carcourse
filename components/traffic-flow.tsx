@@ -1,7 +1,15 @@
 "use client";
-import { useState } from "react";
-import { Megaphone, UsersRound, Link2 } from "lucide-react";
-import { Product } from "./product";
+import { useState, useEffect } from "react";
+import {
+  Megaphone,
+  UsersRound,
+  Link2,
+  ChevronLeft,
+  ChevronRight,
+  Pause,
+  Play,
+} from "lucide-react";
+import { Showpiece } from "./showpiece";
 import { useScene } from "@/lib/use-scene";
 import { ModelView } from "./model-view";
 
@@ -22,9 +30,61 @@ const phases = [
     note: "Знакомим продукт с аудиторией смежных брендов.",
   },
 ];
+const categories = [
+  "Косметика",
+  "Электроника",
+  "Fashion",
+  "Аксессуары",
+  "Парфюмерия",
+];
 export function TrafficFlow() {
-  const { ref, progress, compact } = useScene("hero");
+  const { ref, progress, compact, reduced } = useScene("hero");
   const [active, pick] = useState(0);
+  const [product, show] = useState(0),
+    [manual, setManual] = useState<boolean | null>(null);
+  const [leaving, setLeaving] = useState<number | null>(null);
+  const running = manual ?? !reduced;
+  function change(next: number) {
+    const index = (next + categories.length) % categories.length;
+    if (reduced) show(index);
+    else setLeaving(index);
+  }
+  useEffect(() => {
+    if (leaving === null) return;
+    const timer = setTimeout(() => {
+      show(leaving);
+      setLeaving(null);
+    }, 230);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+  useEffect(() => {
+    if (!running || leaving !== null || !ref.current) return;
+    let visible = false,
+      timer = 0;
+    function schedule() {
+      clearTimeout(timer);
+      if (visible && !document.hidden)
+        timer = window.setTimeout(() => {
+          const index = (product + 1) % categories.length;
+          if (reduced) show(index);
+          else setLeaving(index);
+        }, 7500);
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+        schedule();
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(ref.current);
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      io.disconnect();
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", schedule);
+    };
+  }, [ref, product, running, leaving, reduced]);
   const d = 1 - progress;
   return (
     <figure className="signal" id="journey">
@@ -85,7 +145,17 @@ export function TrafficFlow() {
                     strokeWidth="2"
                   />
                 </g>
-                <Product {...pose} compact={compact} />
+                <g
+                  key={product}
+                  className={leaving === null ? "pieceIn" : "pieceOut"}
+                >
+                  <Showpiece
+                    {...pose}
+                    index={product}
+                    prefix="hero"
+                    compact={compact}
+                  />
+                </g>
                 <g transform={rot} fill="none">
                   <path
                     d={`M ${-rx} 0 A ${rx} ${ry} 0 0 0 ${rx} 0`}
@@ -156,6 +226,33 @@ export function TrafficFlow() {
         </ModelView>
       </div>
       <figcaption>
+        <div className="productSwitch">
+          <button
+            aria-label="Предыдущий продукт"
+            onClick={() => change(product - 1)}
+          >
+            <ChevronLeft size={17} />
+          </button>
+          <span>
+            <small>0{product + 1} / 05</small> {categories[product]}
+          </span>
+          <button
+            aria-label="Следующий продукт"
+            onClick={() => change(product + 1)}
+          >
+            <ChevronRight size={17} />
+          </button>
+          <button
+            aria-label={
+              running
+                ? "Остановить смену продуктов"
+                : "Включить смену продуктов"
+            }
+            onClick={() => setManual(!running)}
+          >
+            {running ? <Pause size={15} /> : <Play size={15} />}
+          </button>
+        </div>
         <div
           className="phaseTabs"
           role="group"

@@ -67,8 +67,8 @@ function TargetCanvas({
       // Pull the selected dart along its shaft, then accelerate it into the face.
       const distance =
         t < 0.55
-          ? 26 * Math.sin(((t / 0.55) * Math.PI) / 2)
-          : 26 * (1 - ((t - 0.55) / 0.45) ** 2);
+          ? 28 * Math.sin(((t / 0.55) * Math.PI) / 2)
+          : 28 * (1 - ((t - 0.55) / 0.45) ** 2);
       const width = surface.clientWidth;
       const size =
         moving || t < 1

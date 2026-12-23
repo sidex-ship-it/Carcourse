@@ -12,7 +12,8 @@
     "test:e2e": "playwright test",
     "test:static": "AGENCY_STATIC=1 playwright test --workers=1",
     "render:posters": "node scripts/render-posters.mjs",
-    "build:static": "STATIC_EXPORT=1 next build"
+    "build:static": "STATIC_EXPORT=1 next build",
+    "build:site": "npm run build:static && node scripts/package-worker.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
@@ -32,6 +33,7 @@
     "prettier": "^3.10.2",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.9.0",
-    "vitest": "^3.2.0"
+    "vitest": "^3.2.0",
+    "esbuild": "0.28.2"
   }
 }
