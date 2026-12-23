@@ -176,7 +176,8 @@ function Links({
   compact,
 }: Pose & { join: number; chosen: number; compact: boolean }) {
   const distance = 153 - join * 74;
-  const rotation = [-22, 18, -9, 10][chosen] + Math.sin(yaw - 0.15) * 24;
+  const rotation =
+    [-22, 18, -9, 10][chosen] + Math.sin(yaw - 0.15) * 24 + (1 - join) * 15;
   const scale = Math.min(
     1,
     207 / (137 + distance * Math.abs(Math.sin((rotation * Math.PI) / 180))),
@@ -203,10 +204,12 @@ function Links({
         cy="413"
         rx="211"
         ry="15"
-        opacity=".54"
+        opacity={0.3 + 0.24 * join}
         fill="url(#linkground)"
       />
-      <g transform={`translate(280 219) scale(${scale}) rotate(${rotation})`}>
+      <g
+        transform={`translate(280 219) scale(${scale * (0.89 + 0.11 * join)}) rotate(${rotation})`}
+      >
         <use href="#part0" x={-distance} data-part="0" />
         <use href="#part1" x={distance} data-part="1" />
         <g clipPath="url(#upperBand)">
@@ -221,12 +224,14 @@ export function Partnerships() {
   const { ref, progress, compact, reduced } = useScene();
   const [chosen, set] = useState(0);
   const [manual, toggle] = useState<boolean | null>(null);
-  const joined = manual ?? progress > 0.62;
+  const assembly = progress * progress * (3 - 2 * progress);
+  const joined = manual ?? assembly > 0.62;
   const [amount, draw] = useState(0);
   const startValue = useRef(0);
+  const scrollAmount = manual === null ? assembly : 0;
   useEffect(() => {
     if (manual === null) {
-      startValue.current = progress;
+      startValue.current = scrollAmount;
       return;
     }
     if (reduced) return;
@@ -242,7 +247,7 @@ export function Partnerships() {
     }
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [manual, reduced, manual === null ? progress : 0]);
+  }, [manual, reduced, scrollAmount]);
 
   function change() {
     draw(startValue.current);
@@ -276,11 +281,7 @@ export function Partnerships() {
                 {...pose}
                 chosen={chosen}
                 join={
-                  manual === null
-                    ? progress * progress * (3 - 2 * progress)
-                    : reduced
-                      ? Number(manual)
-                      : amount
+                  manual === null ? assembly : reduced ? Number(manual) : amount
                 }
                 compact={compact}
               />
@@ -292,7 +293,7 @@ export function Partnerships() {
           </button>
         </div>
       </div>
-      <div className="section-shell pairShow">
+      <div className="section-shell pairShow" data-reveal>
         <span className="kicker">Возможные коллаборации</span>
         <div className="spread">
           <div className="formats">

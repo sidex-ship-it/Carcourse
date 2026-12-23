@@ -77,10 +77,18 @@ export function TrafficFlow() {
       },
       { threshold: 0.25 },
     );
-    io.observe(ref.current);
+    const scene = ref.current;
+    const pause = () => clearTimeout(timer);
+    io.observe(scene);
+    scene.addEventListener("gotpointercapture", pause);
+    scene.addEventListener("lostpointercapture", schedule);
+    scene.addEventListener("keydown", schedule);
     document.addEventListener("visibilitychange", schedule);
     return () => {
       io.disconnect();
+      scene.removeEventListener("gotpointercapture", pause);
+      scene.removeEventListener("lostpointercapture", schedule);
+      scene.removeEventListener("keydown", schedule);
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", schedule);
     };
@@ -132,9 +140,10 @@ export function TrafficFlow() {
                     </linearGradient>
                   </defs>
                   <ellipse
-                    cx="264"
-                    cy="429"
-                    rx="154"
+                    className="productShadow"
+                    cx="275"
+                    cy={product === 2 ? 390 : 420}
+                    rx={[136, 169, 194, 117, 146][product]}
                     ry="17"
                     fill="url(#shade)"
                   />

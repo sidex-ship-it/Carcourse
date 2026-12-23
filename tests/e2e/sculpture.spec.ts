@@ -19,12 +19,33 @@ test("Этикетка поворачивается вместе с корпус
   await page.goto("/");
   await page.locator("header[data-scrolled]").waitFor();
   const stage = page.locator("#journey .modelStage");
-  const label = stage.locator("text").first();
-  const front = await label.getAttribute("transform");
+  const surface = stage.locator("canvas");
+  // Sample the central label after the higher-resolution resting frame lands.
+  const signature = () =>
+    surface.evaluate((c: HTMLCanvasElement) => {
+      if (c.width <= 560) return null;
+      const pixels = c
+        .getContext("2d")!
+        .getImageData(
+          c.width * 0.4,
+          c.height * 0.33,
+          c.width * 0.2,
+          c.height * 0.33,
+        ).data;
+      let hash = 0;
+      for (let i = 0; i < pixels.length; i += 16)
+        hash = (Math.imul(hash, 31) + pixels[i]) | 0;
+      return hash;
+    });
+  await expect.poll(signature).not.toBeNull();
+  const front = await signature();
+  expect(front).not.toBe(0);
   await stage.press("ArrowRight");
-  await expect(label).not.toHaveAttribute("transform", front!);
+  await expect
+    .poll(async () => ((await signature()) ?? front) !== front)
+    .toBe(true);
   await stage.press("Home");
-  await expect(label).toHaveAttribute("transform", front!);
+  await expect.poll(signature).toBe(front);
   const link = page.locator("#partners use").first();
   const start = await link.getAttribute("x");
   await page.locator(".joinButton").click();
@@ -58,6 +79,37 @@ test("Анимации канала, тарифов и отчёта учитыв
   await expect(bar).toHaveCSS("animation-name", "none");
   await expect(blocks.first()).toHaveCSS("animation-name", "none");
   await expect(page.locator(".channelTrace")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+});
+
+test("Прокрутка раскрывает услуги, бюджет и обложку отчёта", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.locator("header[data-scrolled]").waitFor();
+  for (const [selector, animation] of [
+    ["#services .offerings small", "accentIn"],
+    [".partnerPath span", "accentIn"],
+    ["#budget .sector", "land"],
+    ["#analytics .spread .coverArt ellipse", "unfoldCover"],
+    ["#faq .offerings small", "accentIn"],
+    ["#contact .contactActions", "riseIntoPlace"],
+  ]) {
+    const row = page.locator(selector).first();
+    await row.evaluate((el) =>
+      el.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    await expect(row).toHaveCSS("animation-name", animation);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator("#budget .sector").first()).toHaveCSS(
     "animation-name",
     "none",
   );

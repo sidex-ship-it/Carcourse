@@ -430,9 +430,9 @@ export function AgencySite() {
             </h2>
             <Targeting service={activeService} select={setActiveService} />
           </div>
-          <div className="offerings" data-reveal>
+          <div className="offerings">
             {services.map((item, i) => (
-              <div key={item.id}>
+              <div key={item.id} data-reveal>
                 <h3>
                   <button
                     ref={(el) => {

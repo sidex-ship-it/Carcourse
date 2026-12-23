@@ -50,6 +50,7 @@ function TargetCanvas({
     const surface = canvas.current!;
     let visible = false,
       disposed = false,
+      arrival = 0,
       frame = 0,
       timer = 0;
     function stop() {
@@ -69,30 +70,50 @@ function TargetCanvas({
         t < 0.55
           ? 28 * Math.sin(((t / 0.55) * Math.PI) / 2)
           : 28 * (1 - ((t - 0.55) / 0.45) ** 2);
+      // A single volley when the board enters. Dragging or selecting takes over.
+      if (moving || active >= 0 || reduced) arrival = 0;
+      const elapsed = performance.now() - arrival;
+      const approach =
+        arrival && elapsed < 840
+          ? [0, 1, 2].map((i) => {
+              const u = Math.min(
+                1,
+                Math.max(0, (elapsed - 120 - i * 165) / 390),
+              );
+              return 43 * (1 - u * u);
+            })
+          : undefined;
       const width = surface.clientWidth;
       const size =
-        moving || t < 1
+        moving || approach || t < 1
           ? Math.min(600, Math.ceil(width * 1.25))
           : Math.min(1260, Math.ceil(width * 2.4));
       if (!size) return;
-      renderer.current.draw(yaw, pitch, active, distance, size);
-      if (t < 1) frame = requestAnimationFrame(() => paint());
+      renderer.current.draw(yaw, pitch, active, distance, size, 0, approach);
+      if (approach || t < 1) frame = requestAnimationFrame(() => paint());
       else if (moving) timer = window.setTimeout(() => paint(), 115);
     }
     repaint.current = paint;
-    const io = new IntersectionObserver(async ([entry]) => {
-      visible = entry.isIntersecting;
-      if (!visible) {
-        stop();
-        return;
-      }
-      if (!renderer.current) {
-        const { targetRenderer } = await import("@/lib/target-renderer");
-        if (disposed || !visible) return;
-        renderer.current = targetRenderer(surface);
-      }
-      paint();
-    });
+    const io = new IntersectionObserver(
+      async ([entry]) => {
+        visible =
+          entry.isIntersecting &&
+          (renderer.current !== null || entry.intersectionRatio >= 0.18);
+        if (!visible) {
+          stop();
+          return;
+        }
+        if (!renderer.current) {
+          const { targetRenderer } = await import("@/lib/target-renderer");
+          if (disposed || !visible) return;
+          if (renderer.current) return;
+          renderer.current = targetRenderer(surface);
+          arrival = performance.now();
+        }
+        paint();
+      },
+      { threshold: [0, 0.18] },
+    );
     const resize = new ResizeObserver(() => paint());
     const resume = () => paint();
     io.observe(surface);
@@ -122,7 +143,7 @@ export function Targeting({
   const active = service >= 1 && service <= 3 ? service - 1 : -1;
   const choose = (i: number) => select(i + 1);
   return (
-    <div id="targeting" className="targeting">
+    <div id="targeting" className="targeting" data-reveal>
       <div className="scenario">
         <span>Пример.</span> Как привести покупателей на страницу спортивных
         наушников?

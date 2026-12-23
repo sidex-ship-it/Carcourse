@@ -1,20 +1,12 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Pose } from "./model-view";
 import { Product } from "./product";
 
 type Props = Pose & { index: number; compact: boolean; prefix: string };
 export function Showpiece(props: Props) {
-  if (!props.index)
-    return (
-      <svg viewBox="0 0 560 452">
-        <Product {...props} />
-      </svg>
-    );
-  return <ProductCanvas {...props} />;
-}
-
-function ProductCanvas({ yaw, pitch, index, compact }: Props) {
+  const { yaw, pitch, index, compact } = props;
+  const [ready, setReady] = useState(false);
   const ref = useRef<HTMLCanvasElement>(null);
   const pose = useRef({ yaw, pitch });
   const paint = useRef<((moving: boolean) => void) | null>(null);
@@ -39,12 +31,14 @@ function ProductCanvas({ yaw, pitch, index, compact }: Props) {
         if (!visible || document.hidden) return;
         const { yaw, pitch } = pose.current;
         model.draw(
-          [0, -0.61, -0.48, -0.38, -0.44][index] + yaw,
+          [0, -0.7, -0.44, -0.38, -0.44][index] + yaw,
           -pitch - (index === 2 ? 0.18 : 0.04),
           -1,
           0,
-          moving ? 520 : compact ? 820 : 1120,
+          moving ? (compact ? 420 : 520) : compact ? 900 : 1200,
+          [0.24, 0.15, 0.13, 0.22, -0.15][index],
         );
+        setReady(true);
         if (moving) timer = window.setTimeout(() => update(), 120);
       }
       paint.current = update;
@@ -69,11 +63,13 @@ function ProductCanvas({ yaw, pitch, index, compact }: Props) {
     };
   }, [index, compact]);
   return (
-    <canvas
-      ref={ref}
-      width="560"
-      height="452"
-      style={{ width: "100%", height: "100%", display: "block" }}
-    />
+    <>
+      {!ready && !index && (
+        <svg viewBox="0 0 560 452" aria-hidden="true">
+          <Product {...props} />
+        </svg>
+      )}
+      <canvas ref={ref} width="560" height="452" aria-hidden="true" />
+    </>
   );
 }

@@ -43,12 +43,11 @@ function Ring({
   // Split the projected cylinder at the two silhouettes. Only its near outer
   // wall and far inner wall are visible from above.
   const sum = values.reduce((a, b) => a + b, 0);
-  let edge = yaw;
   const pieces = values
     .map((v, id) => {
-      const a = edge;
-      edge += (tau * v) / sum;
-      return { a, b: edge, id };
+      const before = values.slice(0, id).reduce((a, b) => a + b, 0);
+      const a = yaw + (tau * before) / sum;
+      return { a, b: a + (tau * v) / sum, id };
     })
     .filter((p) => p.b > p.a)
     .map((p) => ({ ...p, mid: (p.a + p.b) / 2 }))
@@ -81,6 +80,7 @@ function Ring({
             <g
               className="sector"
               style={{
+                animationDelay: id * 75 + "ms",
                 transform: active === id ? "translateY(-13px)" : "none",
               }}
             >
@@ -197,7 +197,7 @@ export function BudgetModel({
           связаны. Доли считаются от всех расходов за месяц.
         </p>
       </div>
-      <div className="modelGraphic">
+      <div className="modelGraphic" data-reveal>
         {valid ? (
           <>
             <ModelView
@@ -217,7 +217,7 @@ export function BudgetModel({
           <div className="pausedPlot">Проверьте суммы для расчёта.</div>
         )}
       </div>
-      <div className="modelBody">
+      <div className="modelBody" data-reveal>
         <div className="switches" role="group" aria-label="Тариф для расчёта">
           {tariffs.map((t) => (
             <button

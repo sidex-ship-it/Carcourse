@@ -70,14 +70,13 @@ test("Категории, бюджет и перенос в бриф", async ({ 
   ]) {
     await page.getByLabel("Следующий продукт").click();
     await expect(page.locator(".productSwitch")).toContainText(name);
-    if (name !== "Косметика")
-      await expect
-        .poll(() =>
-          page
-            .locator("#journey canvas")
-            .evaluate((el: HTMLCanvasElement) => el.width),
-        )
-        .toBeGreaterThan(560);
+    await expect
+      .poll(() =>
+        page
+          .locator("#journey canvas")
+          .evaluate((el: HTMLCanvasElement) => el.width),
+      )
+      .toBeGreaterThan(560);
     const stage = page.locator("#journey .modelStage");
     const layer = stage.locator(".pieceIn").locator("canvas,svg").first();
     const bounds = await stage.boundingBox();

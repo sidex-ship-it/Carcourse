@@ -116,14 +116,12 @@ export function Faq() {
       <div data-reveal>
         <span className="kicker">07 / FAQ</span>
         <h2>
-          Частые
-          <br />
-          вопросы.
+          <span>Частые</span> <span>вопросы.</span>
         </h2>
       </div>
-      <div className="offerings" data-reveal>
+      <div className="offerings">
         {questions.map(([q, a], i) => (
-          <div key={q}>
+          <div key={q} data-reveal>
             <h3>
               <button
                 aria-controls={"faq-" + i}

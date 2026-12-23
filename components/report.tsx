@@ -108,6 +108,8 @@ function Data({ i }: { i: number }) {
           {Array.from({ length: 16 }, (_, k) => (
             <ellipse
               key={k}
+              pathLength="100"
+              style={{ animationDelay: k * 32 + "ms" }}
               cx={110 + k * 15}
               cy="75"
               rx={106 - k * 3}

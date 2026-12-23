@@ -576,6 +576,7 @@
 .signal .modelStage > svg,
 .signal .modelStage > div,
 .signal .modelStage > div > svg,
+.signal .modelStage > div > canvas,
 .modelStage > canvas {
   position: absolute;
   inset: 0;
@@ -1896,3 +1897,137 @@ body:has(.fullReport[open]){overflow:hidden}
 .footer .footerLink:hover{color:var(--blue)}
 .brief-dialog form[aria-busy=true]{pointer-events:none;opacity:.72}
 @media(max-width:700px){.footer.section-shell{display:grid;grid-template-columns:1fr 1fr;gap:12px}.footer .footerLink{grid-row:3;font-size:13px}.footer .copyright{grid-row:4;grid-column:1/-1}.footer .back-top{grid-row:1;grid-column:2;justify-self:end}.footer .wordmark{grid-row:1;grid-column:1}.footer>span:nth-child(2){grid-row:2;grid-column:1/-1}}
+
+/* Each chapter has one entry cue. The long lists reveal a row at a time. */
+@keyframes riseIntoPlace {
+  from { opacity: 0; translate: 0 16px }
+}
+@keyframes accentIn {
+  from { opacity: 0; translate: -12px 0 }
+}
+@keyframes meetPartner {
+  from { opacity: 0; translate: var(--origin) 0; rotate: var(--turn) }
+}
+@keyframes land {
+  from { opacity: 0; translate: 0 -29px }
+  75% { opacity: 1; translate: 0 2px }
+}
+@keyframes unfoldCover {
+  from { stroke-dashoffset: 100; translate: -27px 0 }
+  to { stroke-dashoffset: 0; translate: 0 0 }
+}
+@keyframes orbitArrival {
+  from { opacity: 0; translate: 0 12px }
+}
+@keyframes enterChapter {
+  from { clip-path: polygon(0 0,100% 52px,100% 100%,0 100%) }
+  to { clip-path: polygon(0 0,100% 0,100% 100%,0 100%) }
+}
+@keyframes productLift {
+  to { translate: 0 -5%; rotate: -7deg; scale: .94 }
+}
+@keyframes glideIn {
+  from { translate: 0 22px; scale: .94 }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .signal .productShadow { transition: cy .65s var(--ease-out), rx .65s var(--ease-out) }
+  .signal [data-part] { animation: orbitArrival .65s .22s var(--ease-out) backwards }
+  .signal [data-part="1"] { animation-delay: .32s }
+  .signal [data-part="2"] { animation-delay: .42s }
+  .signal .productSwitch { animation: riseIntoPlace .65s .4s var(--ease-out) backwards }
+  .signal .pieceIn { animation-duration: .7s }
+  .chapter .is-visible .kicker, .finale .is-visible .kicker {
+    animation: accentIn .6s var(--ease-out) backwards;
+  }
+  .is-visible .lead, .is-visible .consent, .is-visible .contactActions {
+    animation: riseIntoPlace .65s .18s var(--ease-out) backwards;
+  }
+  .is-visible .consent, .is-visible .contactActions { animation-delay: .29s }
+  .offerings > div.will-reveal, .partnerPath li.will-reveal {
+    position: relative;
+    border-top-color: transparent;
+  }
+  .offerings > .will-reveal::before, .partnerPath .will-reveal::before {
+    content: "";
+    position: absolute;
+    inset: -1px 0 auto;
+    height: 1px;
+    background: var(--line);
+    transform-origin: left;
+  }
+  .offerings > .is-visible::before, .partnerPath .is-visible::before {
+    animation: stepLine .82s var(--ease-out) backwards;
+  }
+  .offerings > .is-visible h3 small, .route .is-visible > span,
+  .partnerPath .is-visible > span {
+    animation: accentIn .5s .08s var(--ease-out) backwards;
+  }
+  .route .is-visible p, .targeting.is-visible .channelChoices button,
+  .is-visible .formats button, .modelBody.is-visible .budgetRow,
+  .is-visible .estimateTotal, .is-visible .planPrice {
+    animation: riseIntoPlace .55s .1s var(--ease-out) backwards;
+  }
+  .targeting.is-visible .channelChoices button:nth-child(2),
+  .is-visible .formats button:nth-child(2), .is-visible .budgetRow:nth-child(2) { animation-delay: .17s }
+  .targeting.is-visible .channelChoices button:nth-child(3),
+  .is-visible .formats button:nth-child(3), .is-visible .budgetRow:nth-child(3) { animation-delay: .24s }
+  .is-visible .formats button:nth-child(4), .is-visible .budgetRow:nth-child(4) { animation-delay: .31s }
+  .is-visible .estimateTotal { animation-delay: .38s }
+  .is-visible .pairStory svg {
+    --origin: -20px;
+    --turn: -10deg;
+    animation: meetPartner .65s var(--ease-out) backwards;
+  }
+  .is-visible .pairStory svg:last-child { --origin: 20px; --turn: 10deg }
+  .plans article.will-reveal {
+    transition: opacity .65s ease var(--delay,0s), transform .8s var(--ease-out) var(--delay,0s), box-shadow .3s;
+  }
+  .plans article.is-visible .planObject > g {
+    animation-delay: calc(.12s + var(--delay,0s));
+    animation-duration: .65s;
+  }
+  .plans article.is-visible .planObject > g:nth-of-type(n+2) { animation-delay: calc(.22s + var(--delay,0s)) }
+  .plans article.is-visible .planObject > g:nth-of-type(n+4) { animation-delay: calc(.32s + var(--delay,0s)) }
+  .modelGraphic.is-visible .sector, .salesFlow .tier {
+    animation-name: land;
+    animation-duration: .58s;
+    animation-timing-function: var(--ease-out);
+    animation-fill-mode: backwards;
+  }
+  .salesFlow .tier:nth-of-type(2) { animation-delay: .08s }
+  .salesFlow .tier:nth-of-type(3) { animation-delay: .16s }
+  .salesFlow .tier:nth-of-type(4) { animation-delay: .24s }
+  .is-visible .presentation .coverArt ellipse, .fullReport[open] .coverArt ellipse {
+    stroke-dasharray: 100;
+    animation: unfoldCover .92s var(--ease-out) backwards;
+  }
+  .presentation .reportMetric { animation: riseIntoPlace .5s var(--ease-out) backwards }
+  .presentation .reportShare > * { transform-origin: left; animation: stepLine .55s var(--ease-out) backwards }
+  @media (min-width: 901px) {
+    .partnerPath li:nth-child(2), .plans article:nth-child(2) { --delay: .08s }
+    .partnerPath li:nth-child(3), .plans article:nth-child(3) { --delay: .16s }
+    .partnerPath li:nth-child(4) { --delay: .24s }
+    .partnerPath li:nth-child(5) { --delay: .32s }
+    .partnerPath li.will-reveal { transition-delay: var(--delay,0s) }
+    .partnerPath li.is-visible::before { animation-delay: var(--delay,0s) }
+  }
+  @supports (animation-timeline: view()) {
+    .signal .modelStage canvas {
+      animation: productLift linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 90%;
+    }
+    .joined .model, .targeting .model, #analytics .spread .presentation {
+      animation: glideIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+    @media (min-width: 901px) {
+      .approach, .finale {
+        animation: enterChapter linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 38%;
+      }
+    }
+  }
+}
