@@ -88,7 +88,7 @@ test("Категории, бюджет и перенос в бриф", async ({ 
     ).toBe(390);
   }
   await page.locator(".caseFoot button").click();
-  await expect(page.getByLabel("Категория продукта")).toHaveValue("Аксессуары");
+  await expect(page.getByLabel("Сфера деятельности")).toHaveValue("Аксессуары");
   await page.keyboard.press("Escape");
   await page.locator("#budget .switches button").first().click();
   await expect(page.locator("#expense1")).toBeDisabled();

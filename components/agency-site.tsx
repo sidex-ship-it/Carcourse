@@ -390,7 +390,7 @@ export function AgencySite() {
       <main id="main">
         <section className="hero section-shell" id="top">
           <div className="hero-topline">
-            <span className="eyebrow">01 / ПРОДВИЖЕНИЕ ТОВАРНЫХ БРЕНДОВ</span>
+            <span className="eyebrow">01 / РЕКЛАМА ДЛЯ БРЕНДОВ</span>
             <span className="hero-region">Рынок / {agency.geography}</span>
           </div>
           <div className="hero-grid">
@@ -401,8 +401,9 @@ export function AgencySite() {
                 <span className="hero-line hero-line-muted">для брендов.</span>
               </h1>
               <p className="hero-description">
-                От запуска нового продукта до масштабирования продаж. Управляем
-                рекламой, работаем с инфлюенсерами и объединяем бренды.
+                По вашей заявке разрабатываем план продвижения. Запускаем
+                рекламу в VK и Яндексе, работаем с блогерами и объединяем
+                бренды.
               </p>
               <div className="hero-actions">
                 <button className="button primary" onClick={openBrief}>
@@ -419,13 +420,6 @@ export function AgencySite() {
               </p>
             </div>
             <TrafficFlow />
-          </div>
-          <div className="categories">
-            <span className="kicker">Только физические товары</span>
-            <p>
-              Одежда, электроника, компьютерная периферия, косметика,
-              аксессуары, спортивные товары и другие категории.
-            </p>
           </div>
         </section>
         <section id="services" className="chapter section-shell spread">
@@ -486,8 +480,8 @@ export function AgencySite() {
               <span>Давайте развивать</span> <span>ваш бренд.</span>
             </h2>
             <p className="lead">
-              Расскажите о вашем продукте, целях и задачах. Мы предложим
-              подходящий формат сотрудничества.
+              Расскажите о вашем бренде и задачах. Мы предложим подходящий
+              формат сотрудничества.
             </p>
             <div className="contactActions">
               {contact ? (
@@ -655,7 +649,7 @@ export function AgencySite() {
                     aria-describedby={
                       errors.business ? "error-business" : undefined
                     }
-                    placeholder="Какой продукт вы выпускаете"
+                    placeholder="Название бренда или ссылка на сайт"
                     required
                   />
                 </label>
@@ -684,9 +678,9 @@ export function AgencySite() {
                   </p>
                 )}
                 <label>
-                  Категория продукта
+                  Сфера деятельности
                   <input
-                    placeholder="Например, спортивная одежда"
+                    placeholder="Чем занимается ваш бренд?"
                     maxLength={100}
                     value={brief.category}
                     onChange={(e) => updateBrief("category", e.target.value)}
@@ -705,7 +699,7 @@ export function AgencySite() {
                     }
                     aria-invalid={!!errors.task}
                     aria-describedby={errors.task ? "error-task" : undefined}
-                    placeholder="Продукт, регион, цели и текущая реклама"
+                    placeholder="Что хотите продвигать и какого результата ждёте?"
                   />
                 </label>
                 {errors.task && (

@@ -48,7 +48,7 @@ export function formatBrief(brief: Brief, plan = "") {
     `Имя: ${brief.name.trim()}`,
     `Бизнес / сайт: ${brief.business.trim()}`,
     ...(brief.contact ? ["Контакт: " + brief.contact.trim()] : []),
-    ...(brief.category ? ["Категория: " + brief.category.trim()] : []),
+    ...(brief.category ? ["Сфера деятельности: " + brief.category.trim()] : []),
     "Задача: " + (brief.task.trim() || "Обсудить вместе"),
     `Направления: ${brief.channels.length ? brief.channels.join(", ") : "Подобрать вместе"}`,
     `Рекламный бюджет: ${brief.adBudget !== null ? rubles(brief.adBudget) + " / месяц" : "Обсудить вместе"}`,
@@ -90,7 +90,7 @@ export function telegramUrl(username: string | null, plan = "") {
         (plan
           ? "?text=" +
             encodeURIComponent(
-              "Здравствуйте! Хочу обсудить продвижение товарного бренда на тарифе " +
+              "Здравствуйте! Хочу обсудить продвижение бренда на тарифе " +
                 plan +
                 ".",
             )

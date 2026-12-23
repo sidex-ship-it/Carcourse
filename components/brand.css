@@ -964,20 +964,6 @@
 .signal .modelStage [data-part]:hover circle {
   stroke-width: 3;
 }
-.categories {
-  display: flex;
-  align-items: baseline;
-  gap: 4vw;
-  padding: 26px 0;
-  border-top: 1px solid var(--line);
-  justify-content: space-between;
-}
-.categories .kicker {
-  margin: 0;
-  white-space: nowrap;
-  color: var(--blue);
-}
-.categories p,
 .targeting p,
 .consent {
   font-size: 14px;
@@ -1418,11 +1404,6 @@
   }
 }
 @media (max-width: 800px) {
-  .categories {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
-  }
   #partners .spread,
   .transparency {
     grid-template-columns: 1fr;
