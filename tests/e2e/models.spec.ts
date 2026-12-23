@@ -27,17 +27,53 @@ for (const width of [1440, 390, 320]) {
         "true",
       );
       const targeting = page.locator("#targeting");
-      const disc = targeting.locator(".audienceDisc");
-      const transform = await disc.getAttribute("transform");
-      await targeting.locator(".modelStage").press("ArrowRight");
-      await expect(disc).not.toHaveAttribute("transform", transform!);
+      const stage = targeting.locator(".modelStage");
+      const canvas = stage.locator("canvas");
+      await canvas.scrollIntoViewIfNeeded();
+      // On the reverse only the neutral back plate should be visible.
+      const blueArea = () =>
+        canvas.evaluate((surface: HTMLCanvasElement) => {
+          const { width: w, height: h } = surface;
+          const pixels = surface
+            .getContext("2d")!
+            .getImageData(0, 0, w, h).data;
+          let blue = 0;
+          for (let i = 0; i < pixels.length; i += 40)
+            if (pixels[i + 3] === 255 && pixels[i + 2] > pixels[i] + 60) blue++;
+          return (blue * 10) / (w * h);
+        });
+      await expect.poll(blueArea).toBeGreaterThan(0.05);
+      const box3d = await canvas.boundingBox();
+      if (!box3d) throw new Error("Нет модели мишени");
+      const { x, y, width: w, height: h } = box3d;
+      const from = { x: x + w * 0.6, y: y + h * 0.48 },
+        to = { x: x + w * 0.14, y: y + h * 0.48 };
+      if (width < 500) {
+        const cdp = await page.context().newCDPSession(page);
+        for (const [type, touchPoints] of [
+          ["touchStart", [from]],
+          ["touchMove", [to]],
+          ["touchEnd", []],
+        ] as const)
+          await cdp.send("Input.dispatchTouchEvent", {
+            type,
+            touchPoints: [...touchPoints],
+          });
+        await cdp.detach();
+      } else {
+        await page.mouse.move(from.x, from.y);
+        await page.mouse.down();
+        await page.mouse.move(to.x, to.y, { steps: 5 });
+        await page.mouse.up();
+      }
+      await expect.poll(blueArea).toBeLessThan(0.001);
+      await canvas.click({ position: { x: w * 0.5, y: h * 0.47 } });
+      await expect(targeting.locator("[aria-pressed=true]")).toHaveCount(0);
       await targeting.getByRole("button", { name: /Исходный вид/ }).click();
-      await expect(disc).toHaveAttribute("transform", transform!);
-      const direct = targeting
-        .locator('.targetArrow[data-part="1"] .arrowBody rect')
-        .last();
-      if (width < 500) await direct.tap();
-      else await direct.click();
+      await expect.poll(blueArea).toBeGreaterThan(0.05);
+      const position = { x: w * 0.19, y: h * 0.41 };
+      if (width < 500) await canvas.tap({ position });
+      else await canvas.click({ position });
       await expect(targeting.locator("p")).toContainText("Яндексе");
       await expect(page.locator(".offerings button").nth(2)).toHaveAttribute(
         "aria-expanded",

@@ -991,7 +991,7 @@
 }
 .targeting p {
   margin-top: 14px;
-  min-height: 3.2em;
+  min-height: 4.65em;
 }
 .channelChoices {
   display: grid;
@@ -1021,19 +1021,19 @@
 .channelChoices button:is(:hover,[aria-pressed="true"]) span {
   color: var(--blue);
 }
-@media (prefers-reduced-motion:no-preference) {
-  .arrowBody path {transition: fill .25s;}
-  .targetArrow[data-selected=true] .arrowBody {
-    animation: reachTarget .38s var(--ease-out);
-  }
-  @media (hover:hover) {
-    .arrowBody {transition: transform .25s var(--ease-out);}
-    .targetArrow:hover .arrowBody {transform: translateX(-6px);}
-  }
+.targeting canvas {
+  width: 100%;
+  aspect-ratio: 560 / 452;
+  display: block;
 }
-@keyframes reachTarget {
-  from {transform: translateX(-26px);}
-  to {transform: translateX(0);}
+.targeting .scenario {
+  font-size: clamp(16px, 1.4vw, 19px);
+  letter-spacing: -.025em;
+  line-height: 1.4;
+  max-width: 34ch;
+}
+.targeting .scenario span {
+  color: var(--blue);
 }
 @media (max-width: 440px), (min-width:801px) and (max-width:945px) {
   .channelChoices span {font-size: 13px;}

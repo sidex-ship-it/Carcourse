@@ -9,10 +9,19 @@ type Props = {
   home: Pose;
   range: [number, number];
   onPick: (index: number) => void;
+  hitTest?: (x: number, y: number) => number | null;
   children: (pose: Pose) => ReactNode;
 };
 
-export function ModelView({ name, home, range, onPick, children }: Props) {
+export function ModelView({
+  name,
+  home,
+  range,
+  onPick,
+  hitTest,
+  children,
+}: Props) {
+  const Stage = hitTest ? "div" : "svg";
   const [pose, setPose] = useState(home);
   const current = useRef(pose);
   const frame = useRef(0);
@@ -26,7 +35,7 @@ export function ModelView({ name, home, range, onPick, children }: Props) {
     lastTime: number;
     lastX: number;
     speed: number;
-    part: string | null;
+    part: string | number | null;
   } | null>(null);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
   function move(target: Pose, animate = false) {
@@ -55,7 +64,7 @@ export function ModelView({ name, home, range, onPick, children }: Props) {
   }
   return (
     <div className="model" role="group" aria-label={name}>
-      <svg
+      <Stage
         className="modelStage"
         tabIndex={0}
         role="img"
@@ -63,7 +72,7 @@ export function ModelView({ name, home, range, onPick, children }: Props) {
           name +
           ". Перетащите или используйте стрелки для вращения. Home — исходный вид."
         }
-        viewBox="0 0 560 452"
+        viewBox={hitTest ? undefined : "0 0 560 452"}
         onKeyDown={(e) => {
           const directions: Record<string, number[]> = {
             ArrowLeft: [-0.3, 0],
@@ -94,10 +103,11 @@ export function ModelView({ name, home, range, onPick, children }: Props) {
             lastTime: e.timeStamp,
             lastX: e.clientX,
             speed: 0,
-            part:
-              (e.target as Element)
-                .closest("[data-part]")
-                ?.getAttribute("data-part") ?? null,
+            part: hitTest
+              ? hitTest(e.clientX, e.clientY)
+              : ((e.target as Element)
+                  .closest("[data-part]")
+                  ?.getAttribute("data-part") ?? null),
           };
         }}
         onPointerMove={(e) => {
@@ -146,7 +156,7 @@ export function ModelView({ name, home, range, onPick, children }: Props) {
         }}
       >
         {children(pose)}
-      </svg>
+      </Stage>
       <div className="modelTools">
         <button
           aria-label={"Повернуть — " + name}
