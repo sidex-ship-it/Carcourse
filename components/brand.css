@@ -1564,3 +1564,69 @@
 .stream text,.stageRow button,.planHead{font-variant-numeric:tabular-nums}
 @media(min-width:1001px) and (max-width:1150px){.header-inner{padding-inline:28px;gap:14px}.desktop-nav{font-size:12px;gap:15px}}
 @media(max-width:360px){.hero .hero-actions .quiet-link{font-size:11px}.hero .hero-actions .button{font-size:11px}.estimate .primary{padding-inline:12px;gap:10px}}
+
+.channelTrace,
+.phaseRule {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .channelTrace {
+    stroke-dasharray: 24 100;
+    animation: traceOrbit 560ms ease-out;
+  }
+  .signal [data-part] > g {
+    transition: translate 360ms var(--ease-out);
+  }
+  .signal [data-selected="true"] > g {
+    translate: 0 -4px;
+  }
+  .phaseTabs {
+    position: relative;
+  }
+  .phaseTabs button[aria-pressed="true"] {
+    border-color: #ccc;
+    box-shadow: none;
+  }
+  .phaseRule {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 1;
+    height: 2px;
+    background: var(--blue);
+    pointer-events: none;
+    transition: transform 420ms var(--ease-out);
+  }
+  .plans .is-visible .planObject > g {
+    animation: assembleBlock 440ms var(--ease-out) backwards;
+  }
+  .graphBar > :not(:first-child) {
+    transition: translate 380ms var(--ease-out);
+  }
+  .graphBar[data-selected="true"] > :not(:first-child) {
+    translate: 0 -8px;
+  }
+}
+@keyframes traceOrbit {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 24;
+  }
+  24%, 64% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    stroke-dashoffset: -100;
+  }
+}
+@keyframes assembleBlock {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}

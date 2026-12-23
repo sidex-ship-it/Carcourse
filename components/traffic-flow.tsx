@@ -40,6 +40,9 @@ export function TrafficFlow() {
             const rx = 219 + 17 * d,
               ry = 126 + 6 * d + 45 * pose.pitch;
             const rot = `translate(280 225) rotate(${angle})`;
+            const angles = [3.88, 0.04, 2.45].map((t) => t + progress * 0.18);
+            const end = angles[active];
+            const start = end - 0.72;
             return (
               <>
                 <defs>
@@ -98,12 +101,29 @@ export function TrafficFlow() {
                     strokeDasharray="1 6"
                   />
                 </g>
+                <path
+                  key={active}
+                  className="channelTrace"
+                  transform={rot}
+                  d={`M${rx * Math.cos(start)} ${ry * Math.sin(start)} A${rx} ${ry} 0 0 1 ${rx * Math.cos(end)} ${ry * Math.sin(end)}`}
+                  pathLength="100"
+                  pointerEvents="none"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                />
                 {phases.map(({ icon: Icon, title }, i) => {
-                  const t = [3.88, 0.04, 2.45][i] + progress * 0.18;
+                  const t = angles[i];
                   const x = Math.cos(t) * rx,
                     y = Math.sin(t) * ry;
                   return (
-                    <g key={title} transform={rot} data-part={i}>
+                    <g
+                      key={title}
+                      transform={rot}
+                      data-part={i}
+                      data-selected={active === i}
+                    >
                       <g transform={`translate(${x} ${y}) rotate(${-angle})`}>
                         <title>{title}</title>
                         <circle r="38" cy="6" fill="url(#discEdge)" />
@@ -141,6 +161,14 @@ export function TrafficFlow() {
           role="group"
           aria-label="Продвижение продукта"
         >
+          <span
+            className="phaseRule"
+            aria-hidden="true"
+            style={{
+              width: 100 / phases.length + "%",
+              transform: `translateX(${100 * active}%)`,
+            }}
+          />
           {phases.map(({ title }, i) => (
             <button
               key={title}

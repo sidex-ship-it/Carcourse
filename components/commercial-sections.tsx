@@ -43,7 +43,11 @@ function Blocks({ stage }: { stage: number }) {
         ][i];
         const offset = stage === 0 ? 0 : stage === 1 ? -6 : -5;
         return (
-          <g key={i} transform={`translate(${x} ${y + offset})`}>
+          <g
+            key={i}
+            transform={`translate(${x} ${y + offset})`}
+            style={{ animationDelay: 90 + i * 55 + "ms" }}
+          >
             <path
               d="M-23 13L0 23L23 13V34Q23 37 21 38L3 47Q0 49 -3 47L-21 38Q-23 37 -23 34Z"
               fill={`url(#cube${stage})`}
@@ -224,6 +228,7 @@ function Performance({
             transform={`translate(${83 + i * 117} 178)`}
             onClick={() => onClick(i)}
             className="graphBar"
+            data-selected={i === index}
           >
             <ellipse cy="2" rx="62" ry="22" fill="url(#graphground)" />
             <path
