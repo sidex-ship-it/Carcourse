@@ -112,8 +112,9 @@ export function Examples({ request }: { request: (category: string) => void }) {
             </h2>
           </div>
           <p className="lead">
-            Выберите пример и посмотрите, как меняются стратегия и бюджет в
-            зависимости от задачи.
+            <strong style={{ color: "var(--blue)" }}>Это примеры.</strong>{" "}
+            Выберите категорию, чтобы увидеть возможную стратегию и примерный
+            бюджет продвижения.
           </p>
         </div>
         <div role="group" aria-label="Категория примера" className="caseTabs">
