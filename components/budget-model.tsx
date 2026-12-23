@@ -1,5 +1,6 @@
 "use client";
 import { ArrowUpRight } from "lucide-react";
+import { Studio, fixed } from "./studio";
 import { useState } from "react";
 import { tariffs } from "@/config/agency";
 import { rubles } from "@/lib/brief";
@@ -10,7 +11,7 @@ const tau = Math.PI * 2;
 const outer = 214,
   inner = 112,
   depth = 94;
-const fixed = (n: number) => Math.round(n * 100) / 100;
+
 function Ring({
   yaw,
   pitch,
@@ -49,78 +50,13 @@ function Ring({
     .sort((a, b) => Math.sin(a.mid) - Math.sin(b.mid));
   return (
     <>
-      <defs>
-        {[
-          [
-            "#050c65",
-            "#235bff",
-            "#84beff",
-            "#1939e9",
-            "#050b74",
-            "#081dbd",
-            "#325bff",
-            "#040b74",
-            "#2545df",
-          ],
-          [
-            "#6e7796",
-            "#cfdbef",
-            "#fff",
-            "#969eb5",
-            "#677187",
-            "#b1b8cf",
-            "#eef4ff",
-            "#687492",
-            "#abb8ca",
-          ],
-          [
-            "#172ad7",
-            "#2952ff",
-            "#8bbdff",
-            "#3057ff",
-            "#1229d7",
-            "#183dfd",
-            "#789dff",
-            "#2f57ff",
-            "#161fbf",
-          ],
-          [
-            "#8b97b1",
-            "#e4e9f4",
-            "#ffffff",
-            "#c3cddf",
-            "#b8c2d7",
-            "#dfe7fb",
-            "#edf1ff",
-            "#b0bdd2",
-            "#8a97aa",
-          ],
-        ].map((stops, id) => (
-          <linearGradient
-            key={id}
-            id={"ring" + id}
-            x1={-outer}
-            x2={outer}
-            y1={id < 2 ? 0 : -95}
-            y2={id < 2 ? 0 : 115}
-            gradientUnits="userSpaceOnUse"
-          >
-            {stops.map((color, i) => (
-              <stop key={i} offset={i / (stops.length - 1)} stopColor={color} />
-            ))}
-          </linearGradient>
-        ))}
-        <radialGradient id="ringGround">
-          <stop stopColor="#0d1549" stopOpacity=".33" />
-          <stop offset="1" stopColor="#0d1549" stopOpacity="0" />
-        </radialGradient>
-      </defs>
+      <Studio id="cost" />
       <ellipse
         cx="280"
         cy={240 + h / 2}
         rx="265"
         ry={outer * s + 22}
-        fill="url(#ringGround)"
+        fill="url(#costground)"
       />
       {pieces.map(({ a, b, mid, id }) => {
         const gap = pieces.length > 1 ? 12 : 0;
@@ -130,7 +66,7 @@ function Ring({
         for (let k = Math.floor(a / Math.PI) + 1; k * Math.PI < b; k++)
           cuts.push(k * Math.PI);
         cuts.push(b);
-        const metal = `url(#ring${id})`;
+        const metal = id ? "url(#costsilver)" : "url(#costblue)";
         const tickCount = Math.floor((160 * (b - a)) / tau);
         return (
           <g
@@ -152,44 +88,84 @@ function Ring({
                     fill={id ? "#8b96ae" : "#0c1799"}
                   />
                 ))}
-              {cuts.slice(1).map((end, j) => {
-                const start = cuts[j],
-                  r = Math.sin((start + end) / 2) > 0 ? outer : inner;
-                const path =
-                  "M " +
-                  point(r, start) +
-                  arc(r, start, end) +
-                  "L " +
-                  point(r, end, h) +
-                  arc(r, end, start, h) +
-                  "Z";
-                return (
-                  <g key={j}>
-                    <path d={path} fill={metal} />
-                    {r === inner && <path d={path} opacity=".35" />}
-                    {[4, h - 9, h - 5].map((d) => (
+              {cuts
+                .slice(1)
+                .map((end, j) => ({ end, start: cuts[j] }))
+                .sort(
+                  (left, right) =>
+                    Math.sin((left.start + left.end) / 2) -
+                    Math.sin((right.start + right.end) / 2),
+                )
+                .map(({ end, start }, j) => {
+                  const r = Math.sin((start + end) / 2) > 0 ? outer : inner;
+                  const path =
+                    "M " +
+                    point(r, start) +
+                    arc(r, start, end) +
+                    "L " +
+                    point(r, end, h) +
+                    arc(r, end, start, h) +
+                    "Z";
+                  return (
+                    <g key={j}>
+                      <path d={path} fill={metal} />
                       <path
-                        key={d}
-                        d={"M " + point(r, start, d) + arc(r, start, end, d)}
-                        fill="none"
-                        stroke="#fff"
-                        opacity=".58"
+                        d={path}
+                        fill="url(#costdepth)"
+                        opacity={r === inner ? 0.96 : 0.61}
                       />
-                    ))}
-                  </g>
-                );
-              })}
+                      {r === inner && (
+                        <path d={path} fill="#071029" opacity=".34" />
+                      )}
+                      {r === outer && (
+                        <path
+                          d={
+                            "M " +
+                            point(r, start, h - 14) +
+                            arc(r, start, end, h - 14)
+                          }
+                          fill="none"
+                          stroke="#030838"
+                          strokeWidth="4"
+                          opacity=".25"
+                        />
+                      )}
+                      {[4, h - 9, h - 5].map((d) => (
+                        <path
+                          key={d}
+                          d={"M " + point(r, start, d) + arc(r, start, end, d)}
+                          fill="none"
+                          stroke="#fff"
+                          opacity=".58"
+                        />
+                      ))}
+                    </g>
+                  );
+                })}
               <path
                 d={face(a, b, outer, inner)}
-                fill={`url(#ring${id + 2})`}
+                fill={metal}
                 stroke="#fff"
                 strokeWidth="1.6"
               />
               <path
-                d={face(a, b, outer - 6, inner + 6)}
-                fill="none"
+                d={face(a, b, outer - 5, inner + 6)}
+                fill={id ? "url(#costsatin)" : "url(#costenamel)"}
                 stroke="#fff"
-                opacity=".45"
+                strokeOpacity=".8"
+              />
+              <path
+                d={face(a, b, outer - 46, inner + 12)}
+                fill="none"
+                stroke={id ? "#697a9f" : "#000d7e"}
+                strokeWidth=".95"
+                opacity=".7"
+              />
+              <path
+                d={face(a, b, outer - 49, inner + 15)}
+                fill="none"
+                stroke="white"
+                opacity=".62"
               />
               <path
                 d={Array.from({ length: tickCount }, (_, j) => {

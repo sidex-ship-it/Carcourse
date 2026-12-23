@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { ArrowUpRight, ArrowLeft, ArrowRight } from "lucide-react";
 import { agency, tariffs } from "@/config/agency";
 import { rubles, telegramUrl } from "@/lib/brief";
+import { Studio } from "./studio";
 import { useScene } from "@/lib/use-scene";
 const BudgetModel = dynamic(() =>
   import("./budget-model").then((m) => m.BudgetModel),
@@ -13,22 +14,64 @@ const Funnel = dynamic(() => import("./funnel").then((m) => m.Funnel));
 function Blocks({ stage }: { stage: number }) {
   const count = [1, 3, 7][stage];
   return (
-    <svg className="planObject" viewBox="0 0 160 94" aria-hidden="true">
+    <svg className="planObject" viewBox="0 -6 160 104" aria-hidden="true">
+      <Studio id={"block" + stage} />
+      <ellipse
+        cx="80"
+        cy={stage === 0 ? 70 : stage === 1 ? 79 : 88}
+        rx={stage === 0 ? 37 : stage === 1 ? 61 : 80}
+        ry="8"
+        fill={`url(#block${stage}ground)`}
+      />
+      <defs>
+        <linearGradient id={"cube" + stage} x1="0" x2="1" y1=".1" y2=".6">
+          <stop stopColor="#88baff" />
+          <stop offset=".22" stopColor="#537cff" />
+          <stop offset=".8" stopColor="#1c39ee" />
+          <stop offset="1" stopColor="#0d27c9" />
+        </linearGradient>
+      </defs>
       {Array.from({ length: count }, (_, i) => {
         const [x, y] = [
-          [80, 28],
-          [54, 41],
-          [106, 41],
-          [28, 54],
-          [132, 54],
-          [80, 54],
-          [80, 3],
+          [80, 25],
+          [54, 39],
+          [106, 39],
+          [28, 52],
+          [132, 52],
+          [80, 52],
+          [80, 1],
         ][i];
+        const offset = stage === 0 ? 0 : stage === 1 ? -6 : -5;
         return (
-          <g key={i} transform={`translate(${x} ${y})`}>
-            <path d="M-23 12L0 0 23 12 0 24Z" fill="#9dbaff" />
-            <path d="M-23 12L0 24V49L-23 37Z" fill="#3454ff" />
-            <path d="M23 12L0 24V49L23 37Z" fill="#10229b" />
+          <g key={i} transform={`translate(${x} ${y + offset})`}>
+            <path
+              d="M-23 13L0 23L23 13V34Q23 37 21 38L3 47Q0 49 -3 47L-21 38Q-23 37 -23 34Z"
+              fill={`url(#cube${stage})`}
+            />
+            <path
+              d="M0 24V48L21 38Q23 37 23 34V13Z"
+              fill="#06157b"
+              opacity=".8"
+            />
+            <path
+              d="M-21 10L-3 1Q0 -0.5 3 1L21 10Q25 12 21 14L3 23Q0 24.5 -3 23L-21 14Q-25 12 -21 10Z"
+              fill={`url(#block${stage}enamel)`}
+              stroke="#baddff"
+              strokeWidth=".8"
+            />
+            <path
+              d="M-22 17L0 28L22 17M0 25V46"
+              stroke="#c6eaff"
+              strokeWidth=".78"
+              opacity=".75"
+              fill="none"
+            />
+            <path
+              d="M-22 33L0 44L22 33"
+              stroke="#040d82"
+              opacity=".5"
+              fill="none"
+            />
           </g>
         );
       })}
@@ -170,20 +213,7 @@ function Performance({
       aria-label="Три раздела презентации"
       role="img"
     >
-      <defs>
-        <linearGradient id="graphBody">
-          <stop stopColor="#0b2bd0" />
-          <stop offset=".37" stopColor="#547bff" />
-          <stop offset=".85" stopColor="#172bbb" />
-          <stop offset="1" stopColor="#081d96" />
-        </linearGradient>
-        <linearGradient id="graphGray">
-          <stop stopColor="#8c96a9" />
-          <stop offset=".3" stopColor="#dfe4f2" />
-          <stop offset=".9" stopColor="#919bb1" />
-          <stop offset="1" stopColor="#5c6986" />
-        </linearGradient>
-      </defs>
+      <Studio id="graph" />
       {slides.map(({ title }, i) => {
         const height =
           (55 + 42 * i) *
@@ -195,24 +225,50 @@ function Performance({
             onClick={() => onClick(i)}
             className="graphBar"
           >
+            <ellipse cy="2" rx="62" ry="22" fill="url(#graphground)" />
             <path
-              d={`M-49 0V-${height}h98V0Q49 22 0 22T-49 0`}
-              fill={index === i ? "url(#graphBody)" : "url(#graphGray)"}
+              d={`M-49 0V-${height}h98V0A49 19 0 0 1 -49 0Z`}
+              fill={index === i ? "url(#graphblue)" : "url(#graphsilver)"}
+            />
+            <path
+              d={`M-49 0V-${height}h98V0A49 19 0 0 1 -49 0Z`}
+              fill="url(#graphdepth)"
+              opacity=".55"
+            />
+            <path
+              d="M-49 -4 A49 19 0 0 0 49 -4"
+              stroke="white"
+              opacity=".65"
+              fill="none"
+            />
+            <path
+              d={`M-49 ${4 - height}a49 21 0 0 0 98 0`}
+              stroke="white"
+              opacity=".58"
+              fill="none"
             />
             <ellipse
               rx="49"
               ry="21"
               cy={-height}
-              fill={index === i ? "#7396ff" : "#e6ecfa"}
+              fill={index === i ? "url(#graphenamel)" : "url(#graphsatin)"}
               stroke="#fff"
+              strokeWidth="1.5"
             />
             <ellipse
               rx="44"
-              ry="17"
+              ry="18.2"
               cy={-height}
               fill="none"
-              stroke="#fff"
-              opacity=".6"
+              stroke="#f8fcff"
+              opacity=".9"
+            />
+            <ellipse
+              rx="42"
+              ry="17.3"
+              cy={-height}
+              fill={index === i ? "#253eff" : "#f5f8ff"}
+              opacity=".62"
             />
             <text
               y={-height + 4}

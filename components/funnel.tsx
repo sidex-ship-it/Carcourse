@@ -1,4 +1,6 @@
 "use client";
+import { Studio, fixed } from "./studio";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { useState } from "react";
 import { stageNames, funnelData } from "@/lib/model-data";
 import { ModelView, type Pose } from "./model-view";
@@ -27,81 +29,74 @@ function Layers({
   const s = Math.sin(pitch),
     c = Math.cos(pitch);
   const h = c * 84;
+  const compact = useMediaQuery("(max-width: 700px)");
+  const count = compact ? 33 : 63;
   const grooves = Array.from(
-    { length: 78 },
-    (_, i) => ((i * Math.PI) / 78 - (yaw % Math.PI) + Math.PI) % Math.PI,
+    { length: count },
+    (_, i) => ((i * Math.PI) / count - (yaw % Math.PI) + Math.PI) % Math.PI,
   );
   return (
     <>
+      <Studio id="flow" />
       <defs>
-        <linearGradient
-          id="glassBand"
-          x1={0.12 * Math.sin(yaw)}
-          x2={1 + 0.12 * Math.sin(yaw)}
-        >
-          {[
-            "#081e9c",
-            "#245dff",
-            "#a1d6ff",
-            "#426aff",
-            "#1426c8",
-            "#050f77",
-            "#1936fa",
-            "#629aff",
-            "#1333d7",
-            "#071698",
-            "#6989ff",
-          ].map((color, i) => (
-            <stop key={i} offset={i / 10} stopColor={color} />
-          ))}
-        </linearGradient>
-        <linearGradient id="glassRim" x1="0" x2="1" y1="0" y2=".3">
-          <stop stopColor="#cceeff" />
-          <stop offset=".22" stopColor="#477cff" />
-          <stop offset=".56" stopColor="#2139ed" />
-          <stop offset=".88" stopColor="#79bdff" />
-          <stop offset="1" stopColor="#284efb" />
-        </linearGradient>
-        <linearGradient id="glassInside">
-          <stop stopColor="#1922c0" />
-          <stop offset=".2" stopColor="#061254" />
-          <stop offset=".7" stopColor="#0d2293" />
-          <stop offset=".88" stopColor="#5682ff" />
-          <stop offset="1" stopColor="#1926ca" />
-        </linearGradient>
+        <radialGradient id="glassInside" cx=".46" cy=".87" r=".9">
+          <stop stopColor="#030822" />
+          <stop offset=".5" stopColor="#040f44" />
+          <stop offset=".73" stopColor="#071570" />
+          <stop offset=".91" stopColor="#304afa" />
+          <stop offset="1" stopColor="#14228f" />
+        </radialGradient>
       </defs>
       {[2, 1, 0].map((i) => {
         const selected = active === i;
-        const y = 232 + (i - 1) * 127 * c - h / 2;
+        const y = 232 + Math.max(0, s * 160 - 48) + (i - 1) * 127 * c - h / 2;
         const a = radii[i],
           b = radii[i + 1];
+        const casing = `M ${-a} 0 ${arc(a, s)} L ${b} ${h} a ${b} ${b * s} 0 0 1 ${-2 * b} 0 Z`;
+        function ribs(light: boolean) {
+          return grooves
+            .map((angle) => {
+              const t = angle + (light ? 0.008 : 0);
+              const x = Math.cos(t),
+                y = Math.sin(t) * s;
+              return `M${fixed(a * x)} ${fixed(a * y)}L${fixed(b * x)} ${fixed(h + b * y)}`;
+            })
+            .join("");
+        }
         return (
           <g key={i} data-part={i} transform={`translate(280 ${y})`}>
             <g
               className="tier"
               style={{
                 transform: selected ? "scale(1.055)" : "scale(1)",
-                opacity: selected ? 1 : 0.82,
               }}
             >
+              <path d={casing} fill="url(#flowblue)" stroke="#345af2" />
               <path
-                d={`M ${-a} 0 ${arc(a, s)} L ${b} ${h} a ${b} ${b * s} 0 0 1 ${-2 * b} 0 Z`}
-                fill="url(#glassBand)"
-                stroke="#345af2"
+                d={ribs(false)}
+                fill="none"
+                stroke="#020632"
+                strokeWidth="1.6"
+                opacity=".58"
               />
-              <g strokeWidth="1.5" stroke="#010e6f" opacity=".48">
-                {grooves.map((t, j) => (
-                  <line
-                    key={j}
-                    stroke={j % 26 === 13 ? "#d1e8ff" : undefined}
-                    strokeWidth={j % 26 === 13 ? 3 : 1.5}
-                    x1={a * Math.cos(t)}
-                    y1={a * s * Math.sin(t)}
-                    x2={b * Math.cos(t)}
-                    y2={h + b * s * Math.sin(t)}
-                  />
-                ))}
-              </g>
+              <path
+                d={ribs(true)}
+                fill="none"
+                stroke="#94b7fc"
+                strokeWidth=".9"
+                opacity=".75"
+              />
+              <path
+                d={casing}
+                fill="url(#flowdepth)"
+                opacity={selected ? 0.45 : 0.82}
+              />
+              <path
+                d={`M ${-b} ${h - 4} ${arc(b, s)}`}
+                fill="none"
+                stroke="#081137"
+                strokeWidth="3"
+              />
               <path
                 d={`M ${-b} ${h} ${arc(b, s)}`}
                 fill="none"
@@ -111,9 +106,21 @@ function Layers({
               <ellipse
                 rx={a}
                 ry={s * a}
-                fill="url(#glassRim)"
+                fill="url(#flowenamel)"
                 stroke={selected ? "white" : "#809cff"}
                 strokeWidth={selected ? 3 : 1.6}
+              />
+              <ellipse
+                rx={a - 5}
+                ry={s * (a - 5)}
+                fill="none"
+                stroke="#c6edff"
+                opacity=".55"
+              />
+              <ellipse
+                rx={a * 0.79 + 3}
+                ry={s * (a * 0.79 + 3)}
+                fill={selected ? "url(#flowsilver)" : "url(#flowblue)"}
               />
               <ellipse
                 rx={a * 0.79}
@@ -128,7 +135,7 @@ function Layers({
                 opacity=".62"
               />
               <path
-                d={`M ${-a + 4} 9 ${arc(a - 4, s)}`}
+                d={`M ${-a + (a - b) * 0.1} ${h * 0.1} ${arc(a - (a - b) * 0.1, s)}`}
                 fill="none"
                 stroke={selected ? "#ecfaff" : "#7fafff"}
                 strokeWidth="2"
@@ -180,7 +187,7 @@ export function Funnel() {
           <ModelView
             name="Воронка заявок"
             home={{ yaw: 0, pitch: 0.32 }}
-            range={[0.15, 0.45]}
+            range={[0.15, 0.44]}
             onPick={pick}
           >
             {(pose) => (

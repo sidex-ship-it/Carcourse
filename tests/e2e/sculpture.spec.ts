@@ -11,3 +11,20 @@ test("Путь к выбору бренда работает с клавиату
     await expect(page.locator(".phaseText")).toContainText(word);
   }
 });
+
+test("Этикетка поворачивается вместе с корпусом, сброс восстанавливает вид", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const stage = page.locator("#journey .modelStage");
+  const label = stage.locator("text").first();
+  const front = await label.getAttribute("transform");
+  await stage.press("ArrowRight");
+  await expect(label).not.toHaveAttribute("transform", front!);
+  await stage.press("Home");
+  await expect(label).toHaveAttribute("transform", front!);
+  const link = page.locator("#partners use").first();
+  const start = await link.getAttribute("x");
+  await page.locator(".joinButton").click();
+  await expect(link).not.toHaveAttribute("x", start!);
+});

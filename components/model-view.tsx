@@ -23,6 +23,9 @@ export function ModelView({ name, home, range, onPick, children }: Props) {
     y: number;
     pose: Pose;
     moved: boolean;
+    lastTime: number;
+    lastX: number;
+    speed: number;
     part: string | null;
   } | null>(null);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -88,6 +91,9 @@ export function ModelView({ name, home, range, onPick, children }: Props) {
             y: e.clientY,
             pose: current.current,
             moved: false,
+            lastTime: e.timeStamp,
+            lastX: e.clientX,
+            speed: 0,
             part:
               (e.target as Element)
                 .closest("[data-part]")
@@ -101,6 +107,10 @@ export function ModelView({ name, home, range, onPick, children }: Props) {
             y = e.clientY - d.y;
           if (!d.moved && Math.hypot(x, y) < 5) return;
           d.moved = true;
+          const dt = Math.max(8, e.timeStamp - d.lastTime);
+          d.speed = 0.35 * d.speed + (0.65 * (e.clientX - d.lastX)) / dt;
+          d.lastX = e.clientX;
+          d.lastTime = e.timeStamp;
           const unit = 1 / e.currentTarget.clientWidth;
           move({
             yaw: d.pose.yaw + 5 * x * unit,
@@ -112,6 +122,24 @@ export function ModelView({ name, home, range, onPick, children }: Props) {
           if (d?.id !== e.pointerId) return;
           drag.current = null;
           if (!d.moved && d.part !== null) onPick(Number(d.part));
+          // Let a quick swipe settle over a bounded arc. A slow drag stops exactly
+          // at release and never imparts a permanent spin.
+          if (
+            d.moved &&
+            !reduced &&
+            e.timeStamp - d.lastTime < 65 &&
+            Math.abs(d.speed) > 0.12
+          ) {
+            const unit = 1 / e.currentTarget.clientWidth;
+            const glide = Math.max(-0.55, Math.min(0.55, d.speed * unit * 340));
+            move(
+              {
+                yaw: d.pose.yaw + 5 * (e.clientX - d.x) * unit + glide,
+                pitch: d.pose.pitch - 1.6 * (e.clientY - d.y) * unit,
+              },
+              true,
+            );
+          }
         }}
         onLostPointerCapture={(e) => {
           if (drag.current?.id === e.pointerId) drag.current = null;
