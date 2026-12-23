@@ -8,7 +8,7 @@ for (const width of [1440, 390, 320]) {
       await page.goto("/");
       await page.waitForLoadState("networkidle");
       const stages = page.locator(".modelStage");
-      await expect(stages).toHaveCount(4);
+      await expect(stages).toHaveCount(5);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBe(width);
@@ -26,6 +26,36 @@ for (const width of [1440, 390, 320]) {
         "aria-pressed",
         "true",
       );
+      const targeting = page.locator("#targeting");
+      const disc = targeting.locator(".audienceDisc");
+      const transform = await disc.getAttribute("transform");
+      await targeting.locator(".modelStage").press("ArrowRight");
+      await expect(disc).not.toHaveAttribute("transform", transform!);
+      await targeting.getByRole("button", { name: /Исходный вид/ }).click();
+      await expect(disc).toHaveAttribute("transform", transform!);
+      const direct = targeting
+        .locator('.emitter[data-part="1"] > g > circle')
+        .last();
+      if (width < 500) await direct.tap();
+      else await direct.click();
+      await expect(targeting.locator("p")).toContainText("Яндексе");
+      await expect(page.locator(".offerings button").nth(2)).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      await targeting.getByRole("button", { name: /Блогеры/ }).click();
+      await expect(page.locator(".offerings button").nth(3)).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      await page.locator(".offerings button").nth(1).click();
+      await expect(
+        targeting.getByRole("button", { name: /VK Реклама/ }),
+      ).toHaveAttribute("aria-pressed", "true");
+      if (width !== 320)
+        await targeting.screenshot({
+          path: "test-results/channels-" + width + ".png",
+        });
       const funnel = page.locator("#funnel");
       for (const [name, value] of [
         ["Показы", "40000"],

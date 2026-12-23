@@ -25,7 +25,8 @@ import {
 } from "@/lib/brief";
 import { TrafficFlow } from "./traffic-flow";
 import { Pricing, Report } from "./commercial-sections";
-import { Targeting, Partnerships } from "./brand-scenes";
+import { Partnerships } from "./brand-scenes";
+import { Targeting } from "./targeting";
 const steps = [
   "Знакомимся с брендом и уточняем цели.",
   "Изучаем продукт, покупателей и путь до покупки.",

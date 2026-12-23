@@ -986,28 +986,72 @@
 }
 .targeting {
   max-width: 550px;
-  margin-top: 30px;
-}
-.targeting svg {
-  width: 100%;
-  margin-bottom: 20px;
+  min-width: 0;
+  margin-top: 20px;
 }
 .targeting p {
-  max-width: 28em;
+  margin-top: 14px;
   min-height: 3.2em;
 }
-.stream,
-.graphBar {
-  cursor: pointer;
-  transition: opacity 0.45s;
+.channelChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 8px;
 }
-.stream:hover,
-.graphBar:hover {
-  opacity: 1;
+.channelChoices button {
+  text-align: left;
+  border-top: 1px solid #ccc;
+  padding: 14px 0 8px;
+  font-size: 13px;
+  color: #626263;
+  transition: color .25s, border-color .25s;
 }
-.stream:hover text {
-  fill: var(--blue);
+.channelChoices span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 5px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.025em;
 }
+.channelChoices button:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--blue);
+  box-shadow: inset 0 1px var(--blue);
+}
+.channelChoices svg, .channelChoices button:is(:hover,[aria-pressed="true"]) span {
+  color: var(--blue);
+}
+.emitter svg { pointer-events: none; }
+.audiencePath[data-dim=true] {opacity: .3;}
+@media (prefers-reduced-motion:no-preference) {
+  .audiencePulse {
+    stroke-dasharray: 14 100;
+    animation: reachTarget 660ms ease-in-out;
+  }
+  .audiencePath {transition: opacity .32s;}
+  .emitter > g {transition: scale .35s var(--ease-out);}
+  .emitter[data-selected=true] > g {scale: 1.08;}
+  @media (hover:hover) {
+    .emitter:hover > g {scale: 1.09;}
+  }
+}
+@keyframes reachTarget {
+  from {opacity: 0; stroke-dashoffset: 14;}
+  25%,75% {opacity: 1;}
+  to {opacity: 0; stroke-dashoffset: -100;}
+}
+@media (max-width: 440px), (min-width:801px) and (max-width:945px) {
+  .channelChoices span {gap: 4px; font-size: 13px;}
+  .channelChoices button {font-size: 12px;}
+  .channelChoices svg {width: 14px;}
+}
+@media (max-width: 360px) {
+  .channelChoices span {font-size: 12px;gap:3px;}
+  .channelChoices svg {width: 12px;}
+}
+.graphBar {cursor:pointer;}
 .offerings h3 button {
   line-height: 1.22;
 }
@@ -1400,13 +1444,10 @@
   .targeting {
     margin: 22px auto 0;
   }
-  .targeting svg {
-    max-height: 270px;
-    margin: 0 auto 15px;
+  .targeting .model {
+    max-width: 430px;
   }
-  .targeting p {
-    min-height: auto;
-  }
+
   .joined {
     width: 100%;
     max-width: 420px;
@@ -1561,7 +1602,7 @@
 }
 .signal [data-part] svg{pointer-events:none}
 #partners .joined .modelStage{overflow:visible}
-.stream text,.stageRow button,.planHead{font-variant-numeric:tabular-nums}
+.stageRow button,.planHead{font-variant-numeric:tabular-nums}
 @media(min-width:1001px) and (max-width:1150px){.header-inner{padding-inline:28px;gap:14px}.desktop-nav{font-size:12px;gap:15px}}
 @media(max-width:360px){.hero .hero-actions .quiet-link{font-size:11px}.hero .hero-actions .button{font-size:11px}.estimate .primary{padding-inline:12px;gap:10px}}
 
