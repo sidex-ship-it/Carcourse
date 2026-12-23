@@ -10,12 +10,12 @@ export const metadata: Metadata = {
         ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
         : agency.siteUrl),
   ),
-  title: `${agency.name} — маркетинговое агентство`,
+  title: `${agency.name} — маркетинг товарных брендов`,
   description: agency.description,
   applicationName: agency.name,
   icons: { icon: "/icon.svg" },
   openGraph: {
-    title: `${agency.name} — маркетинг для брендов`,
+    title: `${agency.name} — маркетинг товарных брендов`,
     description: agency.description,
     locale: "ru_RU",
     type: "website",

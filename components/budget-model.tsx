@@ -1,7 +1,7 @@
 "use client";
 import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
-import { agency } from "@/config/agency";
+import { tariffs } from "@/config/agency";
 import { rubles } from "@/lib/brief";
 import { budgetData } from "@/lib/model-data";
 import { ModelView, type Pose } from "./model-view";
@@ -213,16 +213,22 @@ function Ring({
     </>
   );
 }
-const fee = agency.pricing.monthlyFee;
+
 const example = 100000;
-export function BudgetModel({ apply }: { apply: (budget: number) => void }) {
+export function BudgetModel({
+  apply,
+}: {
+  apply: (budget: number, plan: string) => void;
+}) {
   const [input, edit] = useState(String(example));
   const [active, pick] = useState(0);
+  const [tariff, setTariff] = useState(tariffs[1]);
+  const fee = tariff.price;
   const value = budgetData(input, fee);
   return (
     <article className="modelBlock estimate" id="budget" data-reveal>
       <div className="modelHeading">
-        <span className="kicker">Расчёт для основного пакета</span>
+        <span className="kicker">Калькулятор тарифа</span>
         <h3>Бюджет на месяц.</h3>
         <p>
           Меняйте сумму на рекламу и смотрите, как меняется доля каждой статьи
@@ -245,6 +251,20 @@ export function BudgetModel({ apply }: { apply: (budget: number) => void }) {
         <p>Выберите сектор или строку, чтобы увидеть детали.</p>
       </div>
       <div className="modelBody">
+        <div className="switches" role="group" aria-label="Тариф для расчёта">
+          {tariffs.map((t) => (
+            <button
+              key={t.name}
+              aria-pressed={t.name === tariff.name}
+              onClick={() => setTariff(t)}
+            >
+              {t.name}
+            </button>
+          ))}
+        </div>
+        {tariff.name === "START" && (
+          <p>Только в первый месяц сотрудничества.</p>
+        )}
         <label htmlFor="planBudget">Рекламный бюджет в месяц, ₽</label>
         <div className="amount">
           <input
@@ -291,11 +311,11 @@ export function BudgetModel({ apply }: { apply: (budget: number) => void }) {
             ))}
             <p className="expense-detail">
               {active === 0
-                ? "Деньги на показы, переходы и размещения у блогеров. Оплачиваются отдельно."
-                : "Фиксированная ежемесячная оплата основного пакета. Разработку сайта считаем отдельно."}
+                ? "Бюджет рекламных площадок. Гонорары блогеров в расчёт не входят."
+                : "Стоимость услуг на выбранном тарифе. Гонорары блогеров и работы сверх тарифа оплачиваются отдельно."}
             </p>
             <div className="estimateTotal">
-              Итого <b>{rubles(value.sum)}</b>
+              Услуги и реклама <b>{rubles(value.sum)}</b>
             </div>
           </div>
         ) : (
@@ -307,7 +327,7 @@ export function BudgetModel({ apply }: { apply: (budget: number) => void }) {
           className="button primary"
           disabled={!value}
           onClick={() => {
-            if (value) apply(value.ad);
+            if (value) apply(value.ad, tariff.name);
           }}
         >
           Перенести расчёт в бриф <ArrowUpRight size={17} aria-hidden="true" />

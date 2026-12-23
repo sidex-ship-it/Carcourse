@@ -1,21 +1,3 @@
-export const channels = [
-  {
-    name: "VK Реклама",
-    spend: 24000,
-    reach: 32000,
-    views: 60000,
-    clicks: 1200,
-    leads: 30,
-  },
-  {
-    name: "Яндекс Директ",
-    spend: 36000,
-    reach: 19000,
-    views: 40000,
-    clicks: 900,
-    leads: 45,
-  },
-];
 export const stageNames = ["Показы", "Переходы", "Заявки"];
 const percent = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
 export function rate(current: number, base: number) {

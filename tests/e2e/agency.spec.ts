@@ -8,9 +8,9 @@ for (const width of [1440, 390])
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Мы делаем",
     );
-    await expect(page.locator("main > section")).toHaveCount(6);
+    await expect(page.locator("main > section")).toHaveCount(7);
     await page.locator(".phaseTabs button").nth(1).click();
-    await expect(page.locator(".phaseText")).toContainText("стоимость клика");
+    await expect(page.locator(".phaseText")).toContainText("покупателей");
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -30,10 +30,12 @@ for (const width of [1440, 390])
       ).not.toBeVisible();
     }
     const rows = page.locator(".offerings button");
-    await expect(rows).toHaveCount(5);
+    await expect(rows).toHaveCount(7);
     await rows.first().press("ArrowDown");
     await expect(rows.nth(1)).toHaveAttribute("aria-expanded", "true");
-    await page.getByText("Обсудить основной пакет").click();
+    const direct = (await page.locator(".plans a").count()) > 0;
+    if (direct) await page.locator(".hero-actions button").click();
+    else await page.getByText("Выбрать Business").click();
     const dialog = page.getByRole("dialog", { name: "С чего начнём?" });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Подготовить бриф" }).click();
@@ -41,9 +43,9 @@ for (const width of [1440, 390])
       page.getByText("Укажите, как к вам обращаться."),
     ).toBeVisible();
     await page.getByLabel("Как к вам обращаться").fill("Иван");
-    await page.getByLabel("Компания или сайт").fill("Компания Тест");
+    await page.getByLabel("Бренд или сайт").fill("Компания Тест");
     await page
-      .getByLabel("Какая задача стоит перед бизнесом?")
+      .getByLabel("Какая задача стоит перед брендом?")
       .fill("Нужны целевые заявки в Москве");
     await page.getByLabel("Рекламный бюджет, ₽ / месяц").fill("250000");
     await page.getByRole("checkbox", { name: "Яндекс Директ" }).check();
@@ -61,7 +63,8 @@ for (const width of [1440, 390])
     await page.getByRole("button", { name: "Скачать .txt" }).click();
     expect((await download).suggestedFilename()).toBe("agency-brief.txt");
     await page.getByRole("button", { name: "Закрыть бриф" }).click();
-    await page.getByText("Обсудить стартовый пакет").click();
+    if (direct) await page.locator("#budget .primary").click();
+    else await page.getByText("Начать сотрудничество").click();
     await page.getByLabel("Рекламный бюджет, ₽ / месяц").fill("250000");
     await dialog.getByRole("button", { name: "Подготовить бриф" }).click();
     await page.getByRole("button", { name: "Изменить бриф" }).click();

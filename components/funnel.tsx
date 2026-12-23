@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { channels, stageNames, funnelData } from "@/lib/model-data";
+import { stageNames, funnelData } from "@/lib/model-data";
 import { ModelView, type Pose } from "./model-view";
 
 const explanations = [
@@ -156,18 +156,10 @@ function Layers({
     </>
   );
 }
-export function Funnel({
-  channel,
-  onChannel,
-}: {
-  channel: number;
-  onChannel: (i: number) => void;
-}) {
+export function Funnel() {
   const [active, pick] = useState(1);
-  const [draft, setDraft] = useState<string[] | null>(null);
-  const sample = channels[channel];
-  const fields =
-    draft ?? [sample.views, sample.clicks, sample.leads].map(String);
+  const [fields, setDraft] = useState(["", "", ""]);
+  const empty = fields.every((s) => !s);
   const { error, invalid, radii, rates, counts } = funnelData(fields);
   return (
     <article className="modelBlock salesFlow" id="funnel" data-reveal>
@@ -175,11 +167,12 @@ export function Funnel({
         <span className="kicker">Воронка заявок</span>
         <h3>От показа до заявки.</h3>
         <p>
-          Выберите канал из примера или подставьте свои числа за один период.
+          Введите свои данные за один период, чтобы рассчитать конверсию каждого
+          этапа.
         </p>
       </div>
       <div className="modelGraphic">
-        {error ? (
+        {error && !empty ? (
           <div className="pausedPlot">
             Исправьте данные, чтобы увидеть воронку.
           </div>
@@ -190,38 +183,29 @@ export function Funnel({
             range={[0.15, 0.45]}
             onPick={pick}
           >
-            {(pose) => <Layers {...pose} radii={radii} active={active} />}
+            {(pose) => (
+              <Layers
+                {...pose}
+                radii={empty ? [207, 125, 74, 34] : radii}
+                active={active}
+              />
+            )}
           </ModelView>
         )}
         <p>Нажмите на ярус для разбора. Размеры условны.</p>
       </div>
       <div className="modelBody">
-        <div role="group" aria-label="Примеры воронки" className="funnelTabs">
-          {channels.map(({ name }, i) => (
-            <button
-              key={name}
-              onClick={() => {
-                onChannel(i);
-                setDraft(null);
-              }}
-              aria-pressed={!draft && channel === i}
-            >
-              {name}
-            </button>
-          ))}
+        <div className="funnelTabs">
+          <span>Ваши данные</span>
           <button
-            disabled={!draft}
+            disabled={empty}
             onClick={() => {
-              setDraft(null);
+              setDraft(["", "", ""]);
               pick(1);
             }}
           >
             Сбросить
           </button>
-        </div>
-        <div className="fieldLegend">
-          <span>{draft ? "Ваши данные" : "Условные данные"}</span>
-          <span>Количество</span>
         </div>
         {stageNames.map((name, i) => (
           <div className="stageRow" key={name}>
@@ -233,8 +217,11 @@ export function Funnel({
               aria-label={name}
               inputMode="numeric"
               autoComplete="off"
-              aria-invalid={i === invalid}
-              aria-describedby={i === invalid ? "funnel-error" : undefined}
+              placeholder="—"
+              aria-invalid={!empty && i === invalid}
+              aria-describedby={
+                !empty && i === invalid ? "funnel-error" : undefined
+              }
               value={fields[i]}
               onFocus={(e) => {
                 pick(i);
@@ -250,7 +237,13 @@ export function Funnel({
         ))}
         <div className="modelReadout" aria-live="polite">
           {error ? (
-            <p id="funnel-error">{error}</p>
+            <p id="funnel-error">
+              {empty
+                ? explanations[active][1]
+                : fields[invalid] === ""
+                  ? "Заполните все три поля для расчёта."
+                  : error}
+            </p>
           ) : (
             <>
               <div>

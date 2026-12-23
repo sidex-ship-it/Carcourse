@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { budgetData, channels, funnelData, rate } from "@/lib/model-data";
+import { budgetData, funnelData, rate } from "@/lib/model-data";
 import { formatBrief } from "@/lib/brief";
 
 describe("Модели", () => {
   it("рассчитывает переходы из показов, заявки из переходов и общую долю", () => {
-    const examples = channels.map((c) =>
-      funnelData([c.views, c.clicks, c.leads].map(String)),
-    );
+    const examples = [
+      funnelData(["60000", "1200", "30"]),
+      funnelData(["40000", "900", "45"]),
+    ];
     expect(examples[0].rates).toEqual(["0,05%", "2%", "2,5%"]);
     expect(examples[1].rates).toEqual(["0,11%", "2,25%", "5%"]);
   });
@@ -33,9 +34,10 @@ describe("Модели", () => {
       task: "",
       adBudget: 0,
     };
-    expect(formatBrief(brief, "Основной")).toMatch(
-      /Итого с рекламой — 70\s000 ₽/,
+    expect(formatBrief(brief, "BUSINESS")).toMatch(
+      /Услуги и рекламный бюджет — 70\s000 ₽/,
     );
-    expect(formatBrief(brief, "Стартовый")).not.toContain("Итого с рекламой");
+    expect(formatBrief(brief, "START")).toMatch(/35\s000 ₽/);
+    expect(formatBrief(brief, "SCALE")).toMatch(/130\s000 ₽/);
   });
 });

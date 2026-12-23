@@ -38,7 +38,7 @@ describe("Бриф и бюджет", () => {
     );
   });
   it("сохраняет введённые данные в готовом тексте, не сообщает об отправке", () => {
-    const text = formatBrief(valid);
+    const text = formatBrief(valid, "BUSINESS");
     expect(text).toContain(valid.business);
     expect(text).toContain(valid.task);
     expect(text).toContain("Рекламный бюджет оплачивается отдельно");
@@ -49,6 +49,12 @@ describe("Бриф и бюджет", () => {
     expect(text).not.toContain("отправлен");
   });
   it("не направляет пользователя на фиктивный Telegram-аккаунт", () => {
+    expect(telegramUrl("https://t.me/myagency_demo/", "SCALE")).toContain(
+      "t.me/myagency_demo?text=",
+    );
+    expect(
+      decodeURIComponent(telegramUrl("@myagency_demo", "START")!),
+    ).toContain("START");
     expect(telegramUrl(null)).toBeNull();
     expect(telegramUrl("@username")).toBeNull();
     expect(telegramUrl("https://bad.example")).toBeNull();

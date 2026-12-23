@@ -1,4 +1,4 @@
-import { agency } from "@/config/agency";
+import { agency, tariffs } from "@/config/agency";
 export type Brief = {
   name: string;
   business: string;
@@ -26,6 +26,7 @@ export function validateBrief(brief: Brief) {
   return errors;
 }
 export function formatBrief(brief: Brief, plan = "") {
+  const tariff = tariffs.find((t) => t.name === plan);
   return [
     `Бриф для ${agency.name}`,
     `Имя: ${brief.name.trim()}`,
@@ -33,22 +34,44 @@ export function formatBrief(brief: Brief, plan = "") {
     `Задача: ${brief.task.trim()}`,
     `Направления: ${brief.channels.length ? brief.channels.join(", ") : "Подобрать вместе"}`,
     `Рекламный бюджет: ${brief.adBudget !== null ? rubles(brief.adBudget) + " / месяц" : "Обсудить вместе"}`,
-    ...(plan ? ["Пакет — " + plan] : []),
-    ...(plan === "Основной" && brief.adBudget !== null
+    ...(tariff
       ? [
-          "Итого с рекламой — " +
-            rubles(brief.adBudget + agency.pricing.monthlyFee) +
+          "Тариф " +
+            plan +
+            " — " +
+            rubles(tariff.price) +
+            " / месяц" +
+            (plan === "START" ? " (только первый месяц)" : ""),
+        ]
+      : []),
+    ...(tariff && brief.adBudget !== null
+      ? [
+          "Услуги и рекламный бюджет — " +
+            rubles(tariff.price + brief.adBudget) +
             " / месяц.",
         ]
       : []),
-    `Основной пакет — ${rubles(agency.pricing.monthlyFee)} / месяц. Стартовый пакет — по согласованию, только в первый месяц. Рекламный бюджет оплачивается отдельно.`,
+    "Рекламный бюджет оплачивается отдельно. Гонорары блогеров, создание сайта и доработки сверх тарифа в расчёт не входят.",
   ].join("\n\n");
 }
-export function telegramUrl(username: string | null) {
-  const value = username?.trim().replace(/^@/, "");
+export function telegramUrl(username: string | null, plan = "") {
+  const value = username
+    ?.trim()
+    .replace(/^(?:https?:\/\/)?t\.me\//i, "")
+    .replace(/^@/, "")
+    .replace(/\/$/, "");
   return value &&
     /^[a-zA-Z][a-zA-Z0-9_]{4,31}$/.test(value) &&
-    value !== "username"
-    ? `https://t.me/${value}`
+    value.toLowerCase() !== "username"
+    ? "https://t.me/" +
+        value +
+        (plan
+          ? "?text=" +
+            encodeURIComponent(
+              "Здравствуйте! Хочу обсудить продвижение товарного бренда на тарифе " +
+                plan +
+                ".",
+            )
+          : "")
     : null;
 }

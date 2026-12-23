@@ -19,17 +19,16 @@ import {
 import { agency, services } from "@/config/agency";
 import {
   formatBrief,
-  rubles,
   telegramUrl,
   validateBrief,
   type Brief,
 } from "@/lib/brief";
 import { TrafficFlow } from "./traffic-flow";
-import { Report } from "./commercial-sections";
-import { BudgetModel } from "./budget-model";
+import { Pricing, Report } from "./commercial-sections";
+import { Targeting, Partnerships } from "./brand-scenes";
 const steps = [
   "Знакомимся с брендом и уточняем цели.",
-  "Анализируем продукт, рынок и целевую аудиторию.",
+  "Изучаем продукт, покупателей и путь до покупки.",
   "Готовим подробный план продвижения на 1–2 месяца.",
   "Согласовываем стратегию, рекламные каналы и бюджет.",
   "Запускаем и оптимизируем рекламные кампании.",
@@ -262,7 +261,7 @@ export function AgencySite() {
       <main id="main">
         <section className="hero section-shell" id="top">
           <div className="hero-topline">
-            <span className="eyebrow">01 / МАРКЕТИНГОВОЕ АГЕНТСТВО</span>
+            <span className="eyebrow">01 / ПРОДВИЖЕНИЕ ТОВАРНЫХ БРЕНДОВ</span>
             <span className="hero-region">Рынок / {agency.geography}</span>
           </div>
           <div className="hero-grid">
@@ -273,21 +272,28 @@ export function AgencySite() {
                 <span className="hero-line hero-line-muted">для брендов.</span>
               </h1>
               <p className="hero-description">
-                Объединяем рекламу, технологии и креатив, чтобы ваш бренд
-                замечали, запоминали и выбирали.{" "}
+                Разрабатываем стратегии продвижения, привлекаем покупателей и
+                создаём возможности для сотрудничества между брендами.
               </p>
               <div className="hero-actions">
                 <button className="button primary" onClick={openBrief}>
                   Обсудить проект
                   <ArrowUpRight size={18} />
                 </button>
-                <a className="quiet-link" href="#services">
-                  Наши услуги
+                <a className="quiet-link" href="#pricing">
+                  Изучить тарифы
                   <ArrowDown size={16} />
                 </a>
               </div>
             </div>
             <TrafficFlow />
+          </div>
+          <div className="categories">
+            <span className="kicker">Только физические товары</span>
+            <p>
+              Одежда, электроника, компьютерная периферия, косметика,
+              аксессуары, спортивные товары и другие категории.
+            </p>
           </div>
         </section>
         <section id="services" className="chapter section-shell spread">
@@ -296,6 +302,7 @@ export function AgencySite() {
             <h2>
               <span>Наши</span> <span>услуги.</span>
             </h2>
+            <Targeting service={activeService} select={setActiveService} />
           </div>
           <div className="offerings" data-reveal>
             {services.map((item, i) => (
@@ -326,10 +333,11 @@ export function AgencySite() {
             ))}
           </div>
         </section>
+        <Partnerships />
         <section className="approach" id="approach">
           <div className="chapter section-shell spread">
             <div data-reveal>
-              <span className="kicker">03 / Сотрудничество</span>
+              <span className="kicker">04 / Подход</span>
               <h2>
                 <span>Как мы</span> <span>работаем.</span>
               </h2>
@@ -348,92 +356,23 @@ export function AgencySite() {
             </ol>
           </div>
         </section>
+        <Pricing
+          choose={choosePackage}
+          apply={(adBudget, tariff) => {
+            setBrief((prev) => ({ ...prev, adBudget }));
+            setErrors({});
+            choosePackage(tariff);
+          }}
+        />
         <Report />
-        <section id="pricing" className="chapter section-shell">
-          <div data-reveal>
-            <span className="kicker">05 / Условия</span>
-            <h2>
-              <span>Стоимость</span> <span>сотрудничества.</span>
-            </h2>
-          </div>
-          <div className="packages" data-reveal>
-            <article>
-              <h3>Основной пакет</h3>
-              <strong>
-                {rubles(agency.pricing.monthlyFee)} <small>/ месяц</small>
-              </strong>
-              <ul className="includes">
-                {[
-                  "Разработка стратегии продвижения",
-                  "Ведение рекламных кампаний",
-                  "Работа с инфлюенсерами",
-                  "Аналитика и оптимизация",
-                  "Ежемесячная презентация результатов",
-                  "Проработка возможностей коллабораций",
-                ].map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-              <p>
-                Разработку и доработку сайта обсуждаем отдельно. Стоимость
-                зависит от объёма работ.
-              </p>
-              <button
-                className="button primary"
-                onClick={() => choosePackage("Основной")}
-              >
-                Обсудить основной пакет <ArrowUpRight size={17} />
-              </button>
-            </article>
-            <article>
-              <h3>Стартовый пакет</h3>
-              <strong>Индивидуально</strong>
-              <ul className="includes">
-                <li>Таргетированная реклама</li>
-                <li>Реклама через инфлюенсеров</li>
-              </ul>
-              <p>
-                Доступен только в первый месяц сотрудничества. Стоимость
-                согласуем с вами до запуска.
-              </p>
-              <button
-                className="button outline"
-                onClick={() => choosePackage("Стартовый")}
-              >
-                Обсудить стартовый пакет <ArrowUpRight size={17} />
-              </button>
-            </article>
-          </div>
-          <BudgetModel
-            apply={(adBudget) => {
-              setBrief((prev) => ({ ...prev, adBudget }));
-              setErrors({});
-              choosePackage("Основной");
-            }}
-          />
-          <aside className="terms" data-reveal>
-            <p>
-              {rubles(agency.pricing.monthlyFee)} — стоимость ежемесячных услуг
-              агентства. Рекламный бюджет оплачивается отдельно и определяется
-              исходя из ваших целей и финансовых возможностей.
-            </p>
-            <p>
-              Любые инвестиции в рекламу связаны с определёнными рисками. Мы не
-              гарантируем конкретное количество продаж или заявок. До заключения
-              договора и оплаты вы получите подробный план работы на ближайшие
-              1–2 месяца. Все ключевые решения и расходы согласовываются с вами
-              заранее.
-            </p>
-          </aside>
-        </section>
         <section id="contact" className="finale">
           <div className="section-shell chapter" data-reveal>
-            <span className="kicker">06 / Контакты</span>
+            <span className="kicker">07 / Контакты</span>
             <h2>
-              <span>Давайте обсудим</span> <span>ваш бренд.</span>
+              <span>Давайте развивать</span> <span>ваш бренд.</span>
             </h2>
             <p className="lead">
-              Расскажите о своём проекте, целях и задачах. Мы предложим
+              Расскажите о вашем продукте, целях и задачах. Мы предложим
               подходящий формат сотрудничества.
             </p>
             {contact ? (
@@ -532,7 +471,7 @@ export function AgencySite() {
               <p className="brief-intro">
                 {plan ? (
                   <button type="button" onClick={() => setPlan("")}>
-                    {plan} пакет · Убрать выбор
+                    Тариф {plan} · Убрать выбор
                   </button>
                 ) : (
                   "Несколько вводных, чтобы разговор был предметным."
@@ -562,7 +501,7 @@ export function AgencySite() {
                   </p>
                 )}
                 <label htmlFor="brief-business">
-                  Компания или сайт
+                  Бренд или сайт
                   <input
                     id="brief-business"
                     name="business"
@@ -576,7 +515,7 @@ export function AgencySite() {
                     aria-describedby={
                       errors.business ? "error-business" : undefined
                     }
-                    placeholder="Чем занимается бизнес"
+                    placeholder="Какой продукт вы выпускаете"
                     required
                   />
                 </label>
@@ -586,7 +525,7 @@ export function AgencySite() {
                   </p>
                 )}
                 <label htmlFor="brief-task">
-                  Какая задача стоит перед бизнесом?
+                  Какая задача стоит перед брендом?
                   <textarea
                     id="brief-task"
                     name="task"
