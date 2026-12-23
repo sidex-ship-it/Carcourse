@@ -34,7 +34,7 @@ for (const width of [1440, 390, 320]) {
       await targeting.getByRole("button", { name: /Исходный вид/ }).click();
       await expect(disc).toHaveAttribute("transform", transform!);
       const direct = targeting
-        .locator('.emitter[data-part="1"] > g > circle')
+        .locator('.targetArrow[data-part="1"] .arrowBody rect')
         .last();
       if (width < 500) await direct.tap();
       else await direct.click();
