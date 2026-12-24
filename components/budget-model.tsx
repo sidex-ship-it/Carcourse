@@ -2,8 +2,15 @@
 import { ArrowUpRight } from "lucide-react";
 import { Studio, fixed } from "./studio";
 import { useState } from "react";
-import { tariffs } from "@/config/agency";
-import { rubles, expenses, maxExpense, track } from "@/lib/brief";
+import { tariffs, platforms, type Platform } from "@/config/agency";
+import {
+  rubles,
+  expenses,
+  maxExpense,
+  track,
+  budgetBreakdown,
+  expenseAllowed,
+} from "@/lib/brief";
 import { rate } from "@/lib/model-data";
 import { ModelView, type Pose } from "./model-view";
 
@@ -169,17 +176,20 @@ const initial = ["35000", "30000", "25000", "10000"];
 export function BudgetModel({
   apply,
 }: {
-  apply: (budget: number[], plan: string) => void;
+  apply: (budget: number[], plan: string, platform?: Platform) => void;
 }) {
   const [fields, edit] = useState(initial);
   const [active, pick] = useState(0);
   const [tariff, setTariff] = useState(tariffs[1]);
-  const start = tariff.name === "START";
-  const inputs = fields.map((v, i) => (start && i === 1 ? "0" : v));
-  const invalid = inputs.map((v) => !/^\d{1,9}$/.test(v));
+  const [platform, setPlatform] = useState<Platform>();
+  const { trial } = tariff;
+  const { inputs, invalid, amounts, ad } = budgetBreakdown(
+    fields,
+    trial,
+    platform,
+  );
   const valid = !invalid.some(Boolean);
-  const amounts = inputs.map((v, i) => (invalid[i] ? 0 : Number(v)));
-  const ad = amounts.reduce((x, y) => x + y, 0);
+  const needsPlatform = trial && !platform;
   const sum = ad + tariff.price;
   const values = [...amounts, tariff.price];
   const current = values[active] ? active : 4;
@@ -232,10 +242,35 @@ export function BudgetModel({
             </button>
           ))}
         </div>
-        {start && <p>Только первый месяц. Яндекс Директ в START не входит.</p>}
+        {trial && (
+          <>
+            <p>
+              TRIAL доступен только в первый месяц. Выберите одну рекламную
+              площадку для расчёта.
+            </p>
+            <div
+              className="switches trialChoice"
+              role="group"
+              aria-label="Площадка TRIAL"
+            >
+              {platforms.map((name, i) => (
+                <button
+                  key={name}
+                  aria-pressed={platform === name}
+                  onClick={() => {
+                    setPlatform(name);
+                    pick(i);
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <div className="expenses">
           {expenses.map((label, i) => {
-            const disabled = start && i === 1;
+            const disabled = !expenseAllowed(i, trial, platform);
             return (
               <div
                 key={i}
@@ -288,10 +323,16 @@ export function BudgetModel({
         {valid ? (
           <div aria-live="polite">
             <div className="adTotal">
-              Рекламный бюджет <b>{rubles(ad)}</b>
+              Расходы на продвижение <b>{rubles(ad)}</b>
             </div>
             <div className="estimateTotal">
-              Всего за месяц <b>{rubles(sum)}</b>
+              {needsPlatform ? (
+                "Выберите площадку"
+              ) : (
+                <>
+                  Всего за месяц <b>{rubles(sum)}</b>
+                </>
+              )}
             </div>
           </div>
         ) : (
@@ -300,13 +341,18 @@ export function BudgetModel({
           </p>
         )}
         <p>
-          Гонорары блогеров учитываются в строке интеграций. Работы по сайту
-          сверх тарифа в сумму не входят.
+          В сумму входят услуги агентства, расходы на площадки, гонорары
+          блогеров и резерв. Дополнительные работы по сайту и услуги сторонних
+          исполнителей рассчитываются отдельно.
         </p>
         <button
           className="button primary"
-          disabled={!valid}
-          onClick={() => valid && apply(amounts, tariff.name)}
+          disabled={!valid || needsPlatform}
+          onClick={() =>
+            valid &&
+            !needsPlatform &&
+            apply(amounts, tariff.name, trial ? platform : undefined)
+          }
         >
           Обсудить этот бюджет <ArrowUpRight size={17} />
         </button>
@@ -314,6 +360,7 @@ export function BudgetModel({
           className="resetBudget"
           onClick={() => {
             edit(initial);
+            setPlatform(undefined);
             pick(0);
             setTariff(tariffs[1]);
           }}

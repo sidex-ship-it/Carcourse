@@ -35,9 +35,9 @@ describe("Модели", () => {
       adBudget: 0,
     };
     expect(formatBrief(brief, "BUSINESS")).toMatch(
-      /Услуги и рекламный бюджет — 70\s000 ₽/,
+      /Всего за месяц — 115\s000 ₽/,
     );
-    expect(formatBrief(brief, "START")).toMatch(/35\s000 ₽/);
-    expect(formatBrief(brief, "SCALE")).toMatch(/130\s000 ₽/);
+    expect(formatBrief(brief, "START")).toMatch(/55\s000 ₽/);
+    expect(formatBrief(brief, "TRIAL")).toMatch(/35\s000 ₽/);
   });
 });

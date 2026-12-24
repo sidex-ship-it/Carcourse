@@ -4,11 +4,13 @@ import {
   Megaphone,
   UsersRound,
   Link2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Pause,
   Play,
 } from "lucide-react";
+import { categories, otherCategory } from "@/config/agency";
 import { Showpiece } from "./showpiece";
 import { useScene } from "@/lib/use-scene";
 import { ModelView } from "./model-view";
@@ -30,14 +32,11 @@ const phases = [
     note: "Знакомим вас с аудиторией смежных брендов.",
   },
 ];
-const categories = [
-  "Косметика",
-  "Электроника",
-  "Fashion",
-  "Аксессуары",
-  "Парфюмерия",
-];
-export const TrafficFlow = memo(function TrafficFlow() {
+export const TrafficFlow = memo(function TrafficFlow({
+  onOtherCategory,
+}: {
+  onOtherCategory: () => void;
+}) {
   const { ref, progress, compact, reduced } = useScene("hero");
   const [active, pick] = useState(0);
   const [product, show] = useState(0),
@@ -249,8 +248,25 @@ export const TrafficFlow = memo(function TrafficFlow() {
           >
             <ChevronLeft size={17} />
           </button>
-          <span>
-            <small>0{product + 1} / 05</small> {categories[product]}
+          <span className="spherePicker">
+            <small>0{product + 1} / 05</small> {categories[product]}{" "}
+            <ChevronDown size={13} aria-hidden="true" />
+            <select
+              aria-label="Примеры сфер деятельности"
+              value={categories[product]}
+              onChange={(e) => {
+                const i = categories.indexOf(e.target.value);
+                if (i < 0) onOtherCategory();
+                else if (i !== product) change(i);
+              }}
+            >
+              <optgroup label="Примеры товаров">
+                {categories.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </optgroup>
+              <option>{otherCategory}</option>
+            </select>
           </span>
           <button
             aria-label="Следующий продукт"

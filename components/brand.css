@@ -1129,16 +1129,16 @@
   padding: clamp(20px, 2.25vw, 40px);
   min-width: 0;
 }
-.plans article:nth-child(2) {
+.plans article[data-featured="true"] {
   background: #101010;
   color: white;
   --line: #343437;
   --blue: #8da2ff;
 }
-.plans article:nth-child(2) .primary {
+.plans article[data-featured="true"] .primary {
   background: #3046ff;
 }
-.plans article:nth-child(2) .primary:hover {
+.plans article[data-featured="true"] .primary:hover {
   background: #4356ff;
 }
 .planHead {
@@ -1201,24 +1201,37 @@
   margin-top: 8px;
   min-height: 6.32em;
 }
-.plans article:nth-child(2) p {
+.plans article[data-featured="true"] p {
   color: #c1c3cb;
 }
 .plans .includes {
-  margin: 22px 0 40px;
+  margin: 22px 0 0;
 }
 .plans .includes li {
   font-size: 15px;
   gap: 10px;
   padding-block: 11px;
 }
+.plans .planTerms {
+  min-height: 0;
+  margin: auto 0 22px;
+  padding-top: 20px;
+}
 .plans .button {
-  margin-top: auto;
+  white-space: normal;
+  line-height: 1.3;
+  padding-block: 10px;
+  height: auto;
   justify-content: space-between;
   gap: 8px;
   padding-inline: 16px;
   min-height: 52px;
 }
+.plans article:first-child .includes li:is(:nth-child(2),:nth-child(4)),.plans article:not(:first-child) .includes li:nth-child(5),.plans [data-featured=true] .includes li:nth-child(8),.plans [data-featured=true] .includes li:nth-child(9) {
+  font-weight: 600;
+}
+.transparency .includes { margin-top: 12px; }
+.trialChoice { margin-top: 12px; }
 .limits {
   font-size: 17px;
   line-height: 1.55;
@@ -1410,7 +1423,7 @@
     min-height: 0;
   }
   .plans .includes {
-    margin: 24px 0;
+    margin: 24px 0 0;
   }
   .plans .includes li,
   .plans p {
@@ -1596,6 +1609,17 @@
 
 .stageRow button,.planHead{font-variant-numeric:tabular-nums}
 @media(min-width:1001px) and (max-width:1150px){.header-inner{padding-inline:28px;gap:14px}.desktop-nav{font-size:12px;gap:15px}}
+@media (min-width:931px) {
+  .plans .planHead {min-height:48px}
+  .plans .button {min-height:64px}
+}
+@media (max-width:380px) {
+  .plans .planPrice {font-size:clamp(23px,7.65vw,29px)}
+  .plans .button {font-size:13px; padding-inline:12px}
+  .plans .planObject {width:64px}
+  .spherePicker small {margin-right:4px;}
+  .productSwitch .spherePicker {font-size:12px}
+}
 @media(max-width:360px){.hero .hero-actions .quiet-link{font-size:11px}.hero .hero-actions .button{font-size:11px}.estimate .primary{padding-inline:12px;gap:10px}}
 
 .channelTrace,
@@ -1678,6 +1702,10 @@
 .productSwitch button,.deckTools button{display:grid;place-items:center;min-height:44px;min-width:44px;transition:color .25s,transform .28s}
 .productSwitch span{min-width:184px;text-align:center}
 .productSwitch small{font-variant-numeric:tabular-nums;color:var(--blue);margin-right:8px;letter-spacing:.04em}
+.spherePicker{display:inline-flex;position:relative;align-items:center;justify-content:center;min-height:44px}
+.spherePicker svg{margin-left:3px;flex-shrink:0}
+.spherePicker select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.spherePicker:focus-within{outline:2px solid var(--blue);outline-offset:1px}
 .productSwitch button:last-of-type{border-left:1px solid var(--line);margin-left:4px}
 .productSwitch button:hover,.deckTools button:hover{color:var(--blue);transform:scale(1.09)}
 .signal .phaseTabs{margin-top:0}
@@ -1728,7 +1756,7 @@
 .compare table,.reportPage table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.4;font-variant-numeric:tabular-nums}
 .compare th,.compare td,.reportPage th,.reportPage td{text-align:right;font-weight:500;padding:13px 0;border-bottom:1px solid #d5d7dc}
 .compare th:first-child,.reportPage th:first-child,.reportPage td:first-child{text-align:left}
-.compare :is(td,th):nth-child(3){color:var(--blue);font-weight:650}
+.compare :is(td,th):nth-child(4){color:var(--blue);font-weight:650}
 .compare caption{text-align:left;padding-block:20px;color:#555}
 .compare th button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;gap:4px;min-height:32px}
 .compare th button:hover,.compare th button[aria-expanded=true]{color:var(--blue)}
@@ -1812,9 +1840,10 @@ body:has(.fullReport[open]){overflow:hidden}
 .footer .back-top{min-height:44px}
 .brief-dialog{scroll-padding-block:60px;overscroll-behavior:contain}
 .brief-dialog .trap{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0}
-.brief-dialog select{width:100%;min-width:0;padding:13px;border:1px solid #d4d7cf;background:white;min-height:48px;color:var(--ink);border-radius:2px}
+.brief-dialog select{font-size:16px;width:100%;min-width:0;padding:13px;border:1px solid #d4d7cf;background:white;min-height:48px;color:var(--ink);border-radius:2px}
 .brief-dialog-inner .brief-intro,.brief-dialog .brief-privacy,.brief-dialog .splitInfo{color:#4f5260;font-size:14px;line-height:1.52}
 .brief-dialog .brief-privacy,.splitInfo{margin-top:20px}
+.splitInfo strong,.splitInfo small{display:block;margin-top:8px}
 .brief-dialog .edit-brief{display:inline-flex;align-items:center;gap:10px;min-height:44px}
 .brief-dialog .field-error{font-size:14px}
 .brief-channels input{flex-shrink:0}
@@ -1843,13 +1872,14 @@ body:has(.fullReport[open]){overflow:hidden}
  .compare th button{min-height:41px}
 }
 @media(max-width:550px){
- .compare table{table-layout:fixed;font-size:clamp(10px,2.9vw,13px)}
+ .compare table{overflow-wrap:anywhere;table-layout:fixed;font-size:clamp(10px,2.9vw,13px)}
  .compare th:first-child{width:32%}
  .compare th:not(:first-child){width:22.66%}
  .compare th button{font-size:clamp(11px,3vw,13px);line-height:1.34;overflow-wrap:anywhere;gap:2px}
  .compare td[colspan],.compare caption{font-size:14px}
  .compare th,.compare td{padding:6px 0}
- .compare th button svg{width:11px}
+ .compare th button svg{width:11px;flex-shrink:0}
+ .compare tr>td:nth-child(4){hyphens:auto}
  .budgetRow,.fee{grid-template-columns:minmax(0,1fr) 4em 7.6em;gap:5px;font-size:13px}
  .fee{grid-template-columns:auto minmax(0,1fr) 4em 7.6em}
  .budgetRow label{font-size:14px;line-height:1.25}

@@ -65,7 +65,10 @@ for (const width of [1440, 375, 430])
     expect((await download).suggestedFilename()).toBe("agency-brief.txt");
     await page.getByRole("button", { name: "Закрыть бриф" }).click();
     if (direct) await page.locator("#budget .primary").click();
-    else await page.getByText("Начать сотрудничество", { exact: true }).click();
+    else
+      await page
+        .getByText("Попробовать сотрудничество", { exact: true })
+        .click();
     await page.getByLabel("Рекламный бюджет, ₽ / месяц").fill("250000");
     await dialog.getByRole("button", { name: "Подготовить бриф" }).click();
     await page.getByRole("button", { name: "Изменить бриф" }).click();

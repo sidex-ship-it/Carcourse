@@ -113,7 +113,7 @@ for (const width of [1440, 390, 320]) {
       await budget.locator("#expense0").fill("");
       await expect(budget.getByRole("alert")).toBeVisible();
       await budget.locator("#expense0").fill("30000");
-      await expect(budget.locator(".estimateTotal")).toContainText(/165\s000/);
+      await expect(budget.locator(".estimateTotal")).toContainText(/150\s000/);
       const ring = budget.locator(".modelStage");
       await ring.scrollIntoViewIfNeeded();
       const box = await ring.boundingBox();

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 
 import {
   formatBrief,
+  budgetBreakdown,
   telegramUrl,
   validateBrief,
   type Brief,
@@ -42,14 +43,14 @@ describe("Бриф и бюджет", () => {
     expect(text).toContain(valid.business);
     expect(text).toContain(valid.task);
     expect(text).toContain("Рекламный бюджет оплачивается отдельно");
-    expect(text).toMatch(/70\s000 ₽/);
+    expect(text).toMatch(/115\s000 ₽/);
     expect(formatBrief({ ...valid, channels: [] })).toContain(
       "Подобрать вместе",
     );
     expect(text).not.toContain("отправлен");
   });
   it("не направляет пользователя на фиктивный Telegram-аккаунт", () => {
-    expect(telegramUrl("https://t.me/myagency_demo/", "SCALE")).toContain(
+    expect(telegramUrl("https://t.me/myagency_demo/", "BUSINESS")).toContain(
       "t.me/myagency_demo?text=",
     );
     expect(
@@ -60,4 +61,29 @@ describe("Бриф и бюджет", () => {
     expect(telegramUrl("https://bad.example")).toBeNull();
     expect(telegramUrl("@myagency_demo")).toBe("https://t.me/myagency_demo");
   });
+});
+
+it("исключает вторую площадку TRIAL из проверки полей и суммы", () => {
+  const raw = ["12000", "24000", "5000", "3000"];
+  expect(budgetBreakdown(raw, true, "VK Реклама")).toMatchObject({
+    amounts: [12000, 0, 5000, 3000],
+    ad: 20000,
+  });
+  expect(budgetBreakdown(raw, true, "Яндекс Директ")).toMatchObject({
+    amounts: [0, 24000, 5000, 3000],
+    ad: 32000,
+  });
+  expect(budgetBreakdown(raw, false).ad).toBe(44000);
+  expect(
+    budgetBreakdown(["-1", "0", "0", "0"], true, "Яндекс Директ").invalid.some(
+      Boolean,
+    ),
+  ).toBe(false);
+});
+it("не приписывает цену индивидуальному проекту или консультации", () => {
+  for (const option of ["Необходима консультация", "Индивидуальный проект"]) {
+    const text = formatBrief(valid, option);
+    expect(text).toContain(option);
+    expect(text).not.toContain("Всего за месяц");
+  }
 });

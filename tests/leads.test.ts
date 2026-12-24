@@ -9,7 +9,8 @@ const valid = {
   contact: "info@example.org",
   adBudget: 60000,
   allocation: [15000, 0, 35000, 10000],
-  plan: "START",
+  plan: "TRIAL",
+  platform: "VK Реклама",
   category: "Одежда",
   comment: "",
   companyUrl: "",
@@ -61,9 +62,55 @@ describe("Заявки", () => {
       ok: true,
     });
     const text = JSON.parse(sender.mock.calls[1][1].body).text;
-    expect(text).toContain("START");
+    expect(text).toContain("TRIAL");
     expect(text).toMatch(/95\s000/);
-    expect(text).toContain("Резерв");
+    expect(text).toContain("резерв");
     expect(text).toContain(valid.contact);
   });
+});
+
+it("проверяет площадку и лимиты TRIAL до обращения в Telegram", async () => {
+  const sender = vi
+    .fn()
+    .mockImplementation(() =>
+      Promise.resolve(Response.json({ ok: true, result: { message_id: 24 } })),
+    );
+  vi.stubGlobal("fetch", sender);
+  for (const change of [
+    { platform: undefined },
+    { allocation: [10000, 5000, 35000, 10000] },
+    { platform: "Подобрать вместе с агентством" },
+    { channels: ["Яндекс Директ", "VK Реклама"] },
+  ]) {
+    expect(
+      (await leads(post({ ...valid, ...change }), env, "trial-bad")).status,
+    ).toBe(422);
+  }
+  expect(sender).not.toHaveBeenCalled();
+  for (const change of [
+    { platform: "Яндекс Директ", allocation: [0, 15000, 35000, 10000] },
+    { platform: "Подобрать вместе с агентством", allocation: undefined },
+    {
+      plan: "START",
+      platform: undefined,
+      allocation: [10000, 5000, 35000, 10000],
+    },
+    {
+      plan: "BUSINESS",
+      platform: undefined,
+      allocation: [10000, 5000, 35000, 10000],
+    },
+  ]) {
+    expect(
+      (await leads(post({ ...valid, ...change }), env, "trial-ok")).status,
+    ).toBe(200);
+  }
+  const messages = sender.mock.calls.map(
+    (call) => JSON.parse(call[1].body).text,
+  );
+  expect(messages[0]).toContain("Рекламная площадка: Яндекс Директ");
+  expect(messages[0]).not.toContain("VK Реклама");
+  expect(messages[1]).toContain("Подобрать вместе с агентством");
+  expect(messages[2]).toMatch(/START — 55\s000 ₽/);
+  expect(messages[3]).toMatch(/BUSINESS — 115\s000 ₽/);
 });

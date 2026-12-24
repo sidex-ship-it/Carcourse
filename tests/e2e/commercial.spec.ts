@@ -17,7 +17,7 @@ test("Навигация, тарифы, коллаборации и слайды
   }
   await page.locator(".joinButton").click();
   await expect(page.locator(".joinButton")).toContainText("Объединить");
-  for (const [i, name] of ["START", "BUSINESS", "SCALE"].entries()) {
+  for (const [i, name] of ["TRIAL", "START", "BUSINESS"].entries()) {
     const cta = page.locator(".plans .button").nth(i);
     const href = await cta.getAttribute("href");
     if (href) {
@@ -26,11 +26,16 @@ test("Навигация, тарифы, коллаборации и слайды
     } else {
       await cta.click();
       await expect(page.locator(".brief-intro")).toContainText(name);
+      await expect(page.locator("#brief-plan")).toHaveValue(name);
+      await expect(page.locator(".brief-intro")).toContainText(
+        [/35\s000 ₽/, /55\s000 ₽/, /115\s000 ₽/][i],
+      );
       await page.keyboard.press("Escape");
     }
     await page.locator(".switches button").nth(i).click();
+    if (i === 0) await page.locator(".trialChoice button").first().click();
     await expect(page.locator(".estimateTotal")).toContainText(
-      [/105\s000/, /170\s000/, /230\s000/][i],
+      [/105\s000/, /155\s000/, /215\s000/][i],
     );
   }
   await page.locator(".compare>button").click();
@@ -54,7 +59,9 @@ test("Навигация, тарифы, коллаборации и слайды
   });
   expect(pdf.toString("latin1").match(/\/Type \/Page\b/g)).toHaveLength(10);
   await page.locator("#faq button").last().click();
-  await expect(page.locator("#faq-11")).toBeVisible();
+  await expect(
+    page.locator("#faq .offerings [aria-hidden=false]"),
+  ).toBeVisible();
   await page.locator("#contact .button").last().click();
   await expect(page.locator(".brief-dialog")).toBeVisible();
 });
@@ -69,7 +76,7 @@ test("Категории, бюджет и перенос в бриф", async ({ 
     "Косметика",
   ]) {
     await page.getByLabel("Следующий продукт").click();
-    await expect(page.locator(".productSwitch")).toContainText(name);
+    await expect(page.locator(".productSwitch select")).toHaveValue(name);
     await expect
       .poll(() =>
         page
@@ -89,7 +96,17 @@ test("Категории, бюджет и перенос в бриф", async ({ 
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBe(390);
   }
+  await page.locator(".spherePicker select").selectOption("Другая сфера");
+  await expect(page.locator("#brief-category")).toHaveValue("Другая сфера");
+  await page.locator("#brief-category").fill("Юридические услуги");
+  await page.keyboard.press("Escape");
   await page.locator("#budget .switches button").first().click();
+  await expect(page.locator("#budget .primary")).toBeDisabled();
+  await page.locator(".trialChoice button").last().click();
+  await expect(page.locator("#expense0")).toBeDisabled();
+  await expect(page.locator("#expense1")).toBeEnabled();
+  await expect(page.locator(".estimateTotal")).toContainText(/100\s000/);
+  await page.locator(".trialChoice button").first().click();
   await expect(page.locator("#expense1")).toBeDisabled();
   for (const v of ["-1", "1000000000", ""]) {
     await page.locator("#expense0").fill(v);
@@ -98,7 +115,17 @@ test("Категории, бюджет и перенос в бриф", async ({ 
   await page.locator("#expense0").fill("0");
   await page.locator("#budget .primary").click();
   await expect(page.locator("#brief-adBudget")).toHaveValue("35000");
-  await expect(page.locator(".splitInfo")).toContainText("Яндекс Директ · 0");
+  await expect(page.locator("#brief-platform")).toHaveValue("VK Реклама");
+  await expect(page.locator(".splitInfo")).not.toContainText("Яндекс Директ");
+  await expect(page.locator("#brief-category")).toHaveValue(
+    "Юридические услуги",
+  );
+  await page.locator("#brief-platform").selectOption("Яндекс Директ");
+  await expect(page.locator(".splitInfo")).not.toContainText("VK Реклама");
+  await page.locator("#brief-plan").selectOption("START");
+  await expect(page.locator("#brief-platform")).toHaveCount(0);
+  await expect(page.locator("#brief-adBudget")).toHaveValue("");
+  await expect(page.locator("#brief-plan option")).toHaveCount(5);
 });
 
 test("Категории в 3D сохраняют границы при изменении ширины", async ({
@@ -130,5 +157,38 @@ test("Категории в 3D сохраняют границы при изме
         }),
       )
       .toBe(true);
+  }
+});
+
+test("Тарифы и сравнение помещаются на узких и широких экранах", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.locator("header[data-scrolled]").waitFor();
+  await page.locator(".compare>button").click();
+  for (const width of [320, 375, 430, 960, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Allow the responsive layout and font metrics to settle after a resize.
+    const measure = () =>
+      page.evaluate(() => {
+        const rects = (q: string) =>
+          Array.from(document.querySelectorAll(q), (el) =>
+            el.getBoundingClientRect(),
+          );
+        const same = (q: string) =>
+          new Set(rects(q).map((r) => Math.round(r.top))).size === 1;
+        return {
+          fits:
+            document.documentElement.scrollWidth <= innerWidth &&
+            rects(".compare table,.plans .button").every(
+              (r) => r.right <= innerWidth,
+            ),
+          align:
+            innerWidth <= 930 || (same(".planPrice") && same(".plans .button")),
+        };
+      });
+    await expect
+      .poll(measure, { message: String(width) })
+      .toEqual({ fits: true, align: true });
   }
 });

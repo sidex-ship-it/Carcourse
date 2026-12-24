@@ -1,6 +1,13 @@
-import { services, tariffs } from "@/config/agency";
+import {
+  services,
+  tariffs,
+  platforms,
+  together,
+  otherPlans,
+} from "@/config/agency";
 import {
   formatBrief,
+  expenseAllowed,
   maxExpense,
   telegramUrl,
   validateBrief,
@@ -28,10 +35,11 @@ function allowed(ip: string) {
 function parse(data: unknown) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return null;
   const d = data as Brief & { plan: string; companyUrl: string };
+  const tariff = tariffs.find((t) => t.name === d.plan);
   if (
     d.companyUrl !== "" ||
     typeof d.plan !== "string" ||
-    (d.plan && !tariffs.some((t) => t.name === d.plan))
+    (d.plan && !tariff && !otherPlans.some((p) => p === d.plan))
   )
     return null;
   const limits = {
@@ -54,15 +62,22 @@ function parse(data: unknown) {
     d.channels.some((n) => !services.some((s) => s.name === n))
   )
     return null;
+  if (tariff?.trial) {
+    if (d.platform !== together && !platforms.some((p) => p === d.platform))
+      return null;
+    if (platforms.some((p) => d.channels.includes(p) && p !== d.platform))
+      return null;
+  } else if (d.platform !== undefined) return null;
   const a = d.allocation;
   if (
     a !== undefined &&
-    (!d.plan ||
+    (!tariff ||
       !Array.isArray(a) ||
       a.length !== 4 ||
       a.some((n) => !Number.isSafeInteger(n) || n < 0 || n > maxExpense) ||
       a.reduce((x, y) => x + y, 0) !== d.adBudget ||
-      (d.plan === "START" && a[1] !== 0))
+      (tariff.trial && d.platform === together) ||
+      a.some((n, i) => n !== 0 && !expenseAllowed(i, tariff.trial, d.platform)))
   )
     return null;
   if (Object.keys(validateBrief(d)).length) return null;

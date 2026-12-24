@@ -1,6 +1,7 @@
 "use client";
 import {
   useEffect,
+  useCallback,
   useRef,
   useState,
   type FormEvent,
@@ -16,9 +17,22 @@ import {
   Copy,
   Download,
 } from "lucide-react";
-import { agency, services, tariffs } from "@/config/agency";
+import {
+  agency,
+  services,
+  tariffs,
+  categories,
+  otherCategory,
+  platforms,
+  together,
+  type Platform,
+  otherPlans,
+} from "@/config/agency";
 import {
   formatBrief,
+  planLabel,
+  expenseAllowed,
+  type TrialPlatform,
   telegramUrl,
   validateBrief,
   type Brief,
@@ -193,7 +207,7 @@ export function AgencySite() {
     if (briefRef.current) briefRef.current.scrollTop = 0;
     document.getElementById("brief-heading")?.focus({ preventScroll: true });
   }, [output]);
-  function openBrief() {
+  const openBrief = useCallback(() => {
     if (pending.current) return;
     if (sent) {
       setBrief({
@@ -217,13 +231,29 @@ export function AgencySite() {
     setActiveDialog("brief");
     briefRef.current?.showModal();
     if (briefRef.current) briefRef.current.scrollTop = 0;
-  }
-  function choosePackage(value: string, allocation?: number[]) {
+  }, [sent]);
+  const openOtherCategory = useCallback(() => {
     openBrief();
-    track("tariff_selected", value);
+    setBrief((b) => ({ ...b, category: otherCategory }));
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLInputElement>("#brief-category")?.select(),
+    );
+  }, [openBrief]);
+  const selectedTariff = tariffs.find((t) => t.name === plan);
+  function selectPlan(
+    value: string,
+    allocation?: number[],
+    platform?: Platform,
+  ) {
+    const trial = tariffs.find((t) => t.name === value)?.trial;
     setPlan(value);
+    if (value) track("tariff_selected", value);
     setBrief((b) => ({
       ...b,
+      channels: trial
+        ? b.channels.filter((c) => !platforms.some((p) => p === c))
+        : b.channels,
+      platform: trial ? (platform ?? together) : undefined,
       allocation,
       adBudget: allocation
         ? allocation.reduce((x, y) => x + y, 0)
@@ -231,6 +261,29 @@ export function AgencySite() {
           ? null
           : b.adBudget,
     }));
+  }
+  function choosePackage(
+    value: string,
+    allocation?: number[],
+    platform?: Platform,
+  ) {
+    openBrief();
+    selectPlan(value, allocation, platform);
+  }
+  function changePlatform(platform: TrialPlatform) {
+    setBrief((b) => {
+      if (!b.allocation) return { ...b, platform };
+      // A budget for one network must never be reassigned to the other.
+      const allocation = b.allocation.map((n, i) =>
+        expenseAllowed(i, true, platform) ? n : 0,
+      );
+      return {
+        ...b,
+        platform,
+        adBudget: allocation.reduce((x, y) => x + y, 0),
+        allocation: platform === together ? undefined : allocation,
+      };
+    });
   }
   function updateBrief<K extends keyof Brief>(key: K, value: Brief[K]) {
     setBrief((previous) => ({
@@ -401,9 +454,9 @@ export function AgencySite() {
                 <span className="hero-line hero-line-muted">для брендов.</span>
               </h1>
               <p className="hero-description">
-                По вашей заявке разрабатываем план продвижения. Запускаем
-                рекламу в VK и Яндексе, работаем с блогерами и объединяем
-                бренды.
+                Разрабатываем стратегии продвижения, управляем рекламой,
+                работаем с инфлюенсерами и создаём возможности для
+                сотрудничества между брендами.
               </p>
               <div className="hero-actions">
                 <button className="button primary" onClick={openBrief}>
@@ -419,7 +472,7 @@ export function AgencySite() {
                 Персональный план продвижения до заключения договора.
               </p>
             </div>
-            <TrafficFlow />
+            <TrafficFlow onOtherCategory={openOtherCategory} />
           </div>
         </section>
         <section id="services" className="chapter section-shell spread">
@@ -463,7 +516,9 @@ export function AgencySite() {
         <Principles />
         <Pricing
           choose={choosePackage}
-          apply={(allocation, tariff) => choosePackage(tariff, allocation)}
+          apply={(allocation, tariff, platform) =>
+            choosePackage(tariff, allocation, platform)
+          }
         />
         <Report />
         <Faq />
@@ -589,7 +644,12 @@ export function AgencySite() {
           {!output ? (
             <>
               <p className="brief-intro">
-                {plan && <strong>Тариф {plan}. </strong>}
+                {plan && (
+                  <strong>
+                    {selectedTariff ? "Тариф " : ""}
+                    {planLabel(plan)}.{" "}
+                  </strong>
+                )}
                 {enabled
                   ? "Для заявки нужны имя, бренд и контакт."
                   : "Онлайн-отправка пока недоступна. Бриф можно скопировать или скачать."}
@@ -671,12 +731,19 @@ export function AgencySite() {
                 <label>
                   Сфера деятельности
                   <input
-                    placeholder="Чем занимается ваш бренд?"
+                    id="brief-category"
+                    list="brief-spheres"
+                    placeholder="Выберите или укажите свою сферу"
                     maxLength={100}
                     value={brief.category}
                     onChange={(e) => updateBrief("category", e.target.value)}
                   />
                 </label>
+                <datalist id="brief-spheres">
+                  {[...categories, "Услуги", otherCategory].map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
                 <label htmlFor="brief-task">
                   Какая задача стоит перед брендом?
                   <textarea
@@ -698,55 +765,68 @@ export function AgencySite() {
                     {errors.task}
                   </p>
                 )}
-                <fieldset>
-                  <legend>Интересующие направления</legend>
-                  <div className="brief-channels">
-                    {services.map((item) => (
-                      <label key={item.id}>
-                        <input
-                          type="checkbox"
-                          checked={brief.channels.includes(item.name)}
-                          onChange={(event) =>
-                            setBrief({
-                              ...brief,
-                              channels: event.target.checked
-                                ? [...brief.channels, item.name]
-                                : brief.channels.filter(
-                                    (value) => value !== item.name,
-                                  ),
-                            })
-                          }
-                        />
-                        <span>{item.name}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
                 <label>
                   Тариф
                   <select
-                    value={plan}
-                    onChange={(e) => {
-                      setPlan(e.target.value);
-                      if (e.target.value)
-                        track("tariff_selected", e.target.value);
-                      if (brief.allocation)
-                        setBrief({
-                          ...brief,
-                          allocation: undefined,
-                          adBudget: null,
-                        });
-                    }}
+                    id="brief-plan"
+                    value={plan || otherPlans[0]}
+                    onChange={(e) => selectPlan(e.target.value)}
                   >
-                    <option value="">Подобрать вместе</option>
+                    <option value={otherPlans[0]}>{otherPlans[0]}</option>
                     {tariffs.map((t) => (
                       <option key={t.name} value={t.name}>
-                        {t.name} · {t.price.toLocaleString("ru-RU")} ₽
-                        {t.name === "START" ? " · только первый месяц" : ""}
+                        {t.name} — {t.price.toLocaleString("ru-RU")} ₽
                       </option>
                     ))}
+                    <option value={otherPlans[1]}>{otherPlans[1]}</option>
                   </select>
                 </label>
+                {selectedTariff?.trial && (
+                  <label>
+                    Рекламная площадка TRIAL
+                    <select
+                      id="brief-platform"
+                      value={brief.platform ?? together}
+                      onChange={(e) =>
+                        changePlatform(e.target.value as TrialPlatform)
+                      }
+                    >
+                      {[together, ...platforms].map((p) => (
+                        <option key={p}>{p}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <fieldset>
+                  <legend>Интересующие направления</legend>
+                  <div className="brief-channels">
+                    {services
+                      .filter(
+                        (item) =>
+                          !selectedTariff?.trial ||
+                          !platforms.some((p) => p === item.name),
+                      )
+                      .map((item) => (
+                        <label key={item.id}>
+                          <input
+                            type="checkbox"
+                            checked={brief.channels.includes(item.name)}
+                            onChange={(event) =>
+                              setBrief({
+                                ...brief,
+                                channels: event.target.checked
+                                  ? [...brief.channels, item.name]
+                                  : brief.channels.filter(
+                                      (value) => value !== item.name,
+                                    ),
+                              })
+                            }
+                          />
+                          <span>{item.name}</span>
+                        </label>
+                      ))}
+                  </div>
+                </fieldset>
                 <label htmlFor="brief-adBudget">
                   Рекламный бюджет, ₽ / месяц
                   <input
@@ -780,13 +860,31 @@ export function AgencySite() {
                 )}
                 {brief.allocation && (
                   <div className="splitInfo">
-                    {brief.allocation.map((n, i) => (
-                      <div key={i}>
-                        {expenses[i]} · {n.toLocaleString("ru-RU")} ₽
-                      </div>
-                    ))}
+                    {brief.allocation.map(
+                      (n, i) =>
+                        expenseAllowed(
+                          i,
+                          !!selectedTariff?.trial,
+                          brief.platform,
+                        ) && (
+                          <div key={i}>
+                            {expenses[i]} · {n.toLocaleString("ru-RU")} ₽
+                          </div>
+                        ),
+                    )}
+                    {selectedTariff && (
+                      <strong>
+                        Всего за месяц ·{" "}
+                        {(
+                          selectedTariff.price + (brief.adBudget ?? 0)
+                        ).toLocaleString("ru-RU")}{" "}
+                        ₽
+                      </strong>
+                    )}
                     <small>
-                      Изменение общей суммы или тарифа сбросит разбивку.
+                      Изменение общей суммы или тарифа сбросит разбивку.{" "}
+                      {selectedTariff?.trial &&
+                        "При смене площадки её предыдущий бюджет исключается."}
                     </small>
                   </div>
                 )}
@@ -857,7 +955,7 @@ export function AgencySite() {
               {contact && (
                 <a
                   className="button telegram-button"
-                  href={contact}
+                  href={telegramUrl(contact, plan, brief.platform) ?? contact}
                   onClick={() => track("telegram_click", plan)}
                   target="_blank"
                   rel="noopener noreferrer"

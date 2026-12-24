@@ -1,12 +1,39 @@
-import { agency, tariffs } from "@/config/agency";
+import {
+  agency,
+  tariffs,
+  otherPlans,
+  platforms,
+  together,
+  type Platform,
+} from "@/config/agency";
 export const expenses = [
-  "VK Реклама",
-  "Яндекс Директ",
-  "Интеграции с блогерами",
-  "Резерв на тестирование",
+  ...platforms,
+  "Гонорары блогеров",
+  "Дополнительный резерв на рекламу",
 ];
 export const maxExpense = 999999999;
+export type TrialPlatform = Platform | typeof together;
+export function expenseAllowed(
+  index: number,
+  trial: boolean,
+  platform?: TrialPlatform,
+) {
+  return !trial || index >= platforms.length || platforms[index] === platform;
+}
+export function budgetBreakdown(
+  fields: string[],
+  trial: boolean,
+  platform?: Platform,
+) {
+  const inputs = fields.map((v, i) =>
+    expenseAllowed(i, trial, platform) ? v : "0",
+  );
+  const invalid = inputs.map((v) => !/^\d{1,9}$/.test(v));
+  const amounts = inputs.map((v, i) => (invalid[i] ? 0 : Number(v)));
+  return { inputs, invalid, amounts, ad: amounts.reduce((x, y) => x + y, 0) };
+}
 export type Brief = {
+  platform?: TrialPlatform;
   contact?: string;
   category?: string;
   comment?: string;
@@ -21,6 +48,15 @@ export type Brief = {
 export const rubles = (value: number) =>
   new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(value) +
   " ₽";
+export function planLabel(plan: string) {
+  const t = tariffs.find((t) => t.name === plan);
+  return t
+    ? t.name +
+        " — " +
+        rubles(t.price) +
+        (t.trial ? " · только первый месяц" : " / месяц")
+    : (otherPlans.find((p) => p === plan) ?? otherPlans[0]);
+}
 export function validateBrief(brief: Brief) {
   const errors: Partial<
     Record<"name" | "business" | "task" | "adBudget" | "contact", string>
@@ -53,30 +89,32 @@ export function formatBrief(brief: Brief, plan = "") {
     `Направления: ${brief.channels.length ? brief.channels.join(", ") : "Подобрать вместе"}`,
     `Рекламный бюджет: ${brief.adBudget !== null ? rubles(brief.adBudget) + " / месяц" : "Обсудить вместе"}`,
     ...(brief.allocation
-      ? brief.allocation.map((n, i) => expenses[i] + " — " + rubles(n))
+      ? brief.allocation.flatMap((n, i) =>
+          expenseAllowed(i, !!tariff?.trial, brief.platform)
+            ? [expenses[i] + " — " + rubles(n)]
+            : [],
+        )
       : []),
     ...(brief.comment ? ["Комментарий: " + brief.comment.trim()] : []),
-    ...(tariff
-      ? [
-          "Тариф " +
-            plan +
-            " — " +
-            rubles(tariff.price) +
-            " / месяц" +
-            (plan === "START" ? " (только первый месяц)" : ""),
-        ]
+    (tariff ? "Тариф " : "Формат: ") + planLabel(plan),
+    ...(tariff?.trial
+      ? ["Рекламная площадка: " + (brief.platform ?? together)]
       : []),
     ...(tariff && brief.adBudget !== null
-      ? [
-          "Услуги и рекламный бюджет — " +
-            rubles(tariff.price + brief.adBudget) +
-            " / месяц.",
-        ]
+      ? ["Всего за месяц — " + rubles(tariff.price + brief.adBudget) + "."]
       : []),
-    "Рекламный бюджет оплачивается отдельно. Гонорары блогеров оплачиваются отдельно от тарифа. Создание сайта и доработки сверх тарифа не включены.",
+    "Рекламный бюджет оплачивается отдельно от услуг агентства. " +
+      (brief.allocation
+        ? "Гонорары блогеров и резерв учтены в указанном бюджете. "
+        : "Гонорары блогеров не входят в тариф. ") +
+      "Создание сайта с нуля, доработки сверх тарифа и согласованные услуги сторонних исполнителей оплачиваются дополнительно.",
   ].join("\n\n");
 }
-export function telegramUrl(username: string | null, plan = "") {
+export function telegramUrl(
+  username: string | null,
+  plan = "",
+  platform?: TrialPlatform,
+) {
   const value = username
     ?.trim()
     .replace(/^(?:https?:\/\/)?t\.me\//i, "")
@@ -90,9 +128,10 @@ export function telegramUrl(username: string | null, plan = "") {
         (plan
           ? "?text=" +
             encodeURIComponent(
-              "Здравствуйте! Хочу обсудить продвижение бренда на тарифе " +
-                plan +
-                ".",
+              "Здравствуйте! Хочу обсудить сотрудничество. " +
+                planLabel(plan) +
+                "." +
+                (platform ? " Площадка — " + platform + "." : ""),
             )
           : "")
     : null;
