@@ -1129,6 +1129,10 @@
   padding: clamp(20px, 2.25vw, 40px);
   min-width: 0;
 }
+.plans article[data-plan="START"] {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
 .plans article[data-featured="true"] {
   background: #101010;
   color: white;

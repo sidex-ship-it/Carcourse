@@ -221,7 +221,12 @@ export function Pricing({
           );
           const style = "button " + (t.featured ? "primary" : "outline");
           return (
-            <article key={t.name} data-featured={t.featured} data-reveal>
+            <article
+              key={t.name}
+              data-plan={t.name}
+              data-featured={t.featured}
+              data-reveal
+            >
               <div className="planHead">
                 <h3>{t.name}</h3>
                 {t.badge && <span>{t.badge}</span>}
