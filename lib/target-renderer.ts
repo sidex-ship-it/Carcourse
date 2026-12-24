@@ -5,6 +5,8 @@ import { dot, targetMeshes, type Vec, type Mesh } from "./target-mesh";
 // rounding geometry to Float32 can move an edge or a printed label by a pixel.
 // Source: xyz, normal xyz, shade. Projected: xy, depth, light, normal xy, padding.
 const stride = 7;
+const productWidth = 364,
+  productHeight = 345;
 export function prepare({ vertices, triangles, axis, origin }: Mesh) {
   const source = new Float64Array(vertices.length * stride);
 
@@ -21,14 +23,29 @@ export function prepare({ vertices, triangles, axis, origin }: Mesh) {
   }
   const indices = new Uint32Array(triangles.length * 3);
   const colors: Pigment[] = [];
+  // Resolve the common unshaded material once per face. The shared buffer
+  // preserves RGBA byte order regardless of native integer endianness.
+  const rgba = new Uint32Array(triangles.length);
+  const bytes = new Uint8ClampedArray(rgba.buffer);
   for (let i = 0; i < triangles.length; i++) {
     const face = triangles[i];
     indices[3 * i] = face[0] * stride;
     indices[3 * i + 1] = face[1] * stride;
     indices[3 * i + 2] = face[2] * stride;
-    colors.push(face[3]);
+    const color: Pigment = face[3];
+    colors.push(color);
+    if (
+      vertices[face[0]].shade === 1 &&
+      vertices[face[1]].shade === 1 &&
+      vertices[face[2]].shade === 1
+    ) {
+      bytes[i * 4] = color[0];
+      bytes[i * 4 + 1] = color[1];
+      bytes[i * 4 + 2] = color[2];
+      bytes[i * 4 + 3] = color.finish ?? 1;
+    }
   }
-  return { source, indices, colors, axis, origin };
+  return { source, indices, colors, rgba, axis, origin };
 }
 const limit = (v: number) => Math.max(0, Math.min(1, v));
 
@@ -45,7 +62,10 @@ export function targetRenderer(
   }));
   const isProduct = !!product;
   const shadeProduct = isProduct ? productLighting() : null;
-  let normals: Uint16Array;
+  let normals: Uint16Array,
+    pixels: Uint32Array<ArrayBuffer>,
+    data: Uint8ClampedArray<ArrayBuffer>;
+  let capacity = 0;
   let width = 0,
     height = 0,
     image: ImageData,
@@ -58,6 +78,7 @@ export function targetRenderer(
     c: number,
     color: Pigment,
     id: number,
+    packed: number,
   ) {
     const area =
       (v[b] - v[a]) * (v[c + 1] - v[a + 1]) -
@@ -77,10 +98,11 @@ export function targetRenderer(
       ((v[b + 2] - v[a + 2]) * (v[c + 1] - v[a + 1]) -
         (v[c + 2] - v[a + 2]) * (v[b + 1] - v[a + 1])) /
       area;
-    const dl =
-      ((v[b + 3] - v[a + 3]) * (v[c + 1] - v[a + 1]) -
-        (v[c + 3] - v[a + 3]) * (v[b + 1] - v[a + 1])) /
-      area;
+    const dl = packed
+      ? 0
+      : ((v[b + 3] - v[a + 3]) * (v[c + 1] - v[a + 1]) -
+          (v[c + 3] - v[a + 3]) * (v[b + 1] - v[a + 1])) /
+        area;
     const nxStep = isProduct
       ? ((v[b + 4] - v[a + 4]) * (v[c + 1] - v[a + 1]) -
           (v[c + 4] - v[a + 4]) * (v[b + 1] - v[a + 1])) /
@@ -91,15 +113,15 @@ export function targetRenderer(
           (v[c + 5] - v[a + 5]) * (v[b + 1] - v[a + 1])) /
         area
       : 0;
-    const finish = color.finish ?? 1;
+
     if (v[a + 1] > v[b + 1]) [a, b] = [b, a];
     if (v[b + 1] > v[c + 1]) [c, b] = [b, c];
     if (v[a + 1] > v[b + 1]) [a, b] = [b, a];
 
-    const data = image.data;
-    const red = color[0],
-      green = color[1],
-      blue = color[2];
+    const red = packed ? 0 : color[0],
+      green = packed ? 0 : color[1],
+      blue = packed ? 0 : color[2];
+    const finish = packed ? 0 : (color.finish ?? 1);
     for (let y = start; y < end; y++) {
       const p = y < v[b + 1] ? a : b,
         q = y < v[b + 1] ? b : c;
@@ -109,27 +131,60 @@ export function targetRenderer(
       const left = Math.max(0, Math.ceil(Math.min(x0, x1)));
       const right = Math.min(width, Math.ceil(Math.max(x0, x1)));
       if (left >= right) continue;
+      let z = v[a + 2] + (v[c + 2] - v[a + 2]) * t + (left - x0) * dx;
+      const endIndex = y * width + right;
+      if (!isProduct) {
+        // The target has vertex lighting and object IDs, no normal map.
+        let l = v[a + 3] + (v[c + 3] - v[a + 3]) * t + (left - x0) * dl;
+        for (
+          let index = y * width + left;
+          index < endIndex;
+          index++, z += dx, l += dl
+        ) {
+          if (z <= depth[index]) continue;
+          depth[index] = z;
+          ids[index] = id;
+          const j = index * 4;
+          data[j] = red * l;
+          data[j + 1] = green * l;
+          data[j + 2] = blue * l;
+          data[j + 3] = 255;
+        }
+        continue;
+      }
       let nx = v[a + 4] + (v[c + 4] - v[a + 4]) * t + (left - x0) * nxStep,
         ny = v[a + 5] + (v[c + 5] - v[a + 5]) * t + (left - x0) * nyStep;
-      let z = v[a + 2] + (v[c + 2] - v[a + 2]) * t + (left - x0) * dx;
-      let l = v[a + 3] + (v[c + 3] - v[a + 3]) * t + (left - x0) * dl;
-      for (
-        let x = left, index = y * width + left;
-        x < right;
-        x++, index++, z += dx, l += dl, nx += nxStep, ny += nyStep
-      ) {
-        if (z <= depth[index]) continue;
-        depth[index] = z;
-        if (isProduct) {
+      if (packed) {
+        for (
+          let index = y * width + left;
+          index < endIndex;
+          index++, z += dx, nx += nxStep, ny += nyStep
+        ) {
+          if (z <= depth[index]) continue;
+          depth[index] = z;
           normals[index] =
             Math.min(255, Math.max(0, nx)) |
             (Math.min(255, Math.max(0, ny)) << 8);
-        } else ids[index] = id;
+          pixels[index] = packed;
+        }
+        continue;
+      }
+      let l = v[a + 3] + (v[c + 3] - v[a + 3]) * t + (left - x0) * dl;
+      for (
+        let index = y * width + left;
+        index < endIndex;
+        index++, z += dx, l += dl, nx += nxStep, ny += nyStep
+      ) {
+        if (z <= depth[index]) continue;
+        depth[index] = z;
+        normals[index] =
+          Math.min(255, Math.max(0, nx)) |
+          (Math.min(255, Math.max(0, ny)) << 8);
         const j = index * 4;
         data[j] = red * l;
         data[j + 1] = green * l;
         data[j + 2] = blue * l;
-        data[j + 3] = isProduct ? finish : 255;
+        data[j + 3] = finish;
       }
     }
   }
@@ -166,14 +221,21 @@ export function targetRenderer(
     if (width !== quality) {
       canvas.width = width = quality;
       canvas.height = height = Math.round((width * 452) / 560);
-      image = ctx.createImageData(width, height);
-      depth = new Float32Array(width * height);
-      if (isProduct) normals = new Uint16Array(width * height);
-      else ids = new Uint8Array(width * height);
+      // The final and interactive frames alternate sizes. Grow the work
+      // buffers only when necessary instead of reallocating on each drag.
+      if (width * height > capacity) {
+        capacity = width * height;
+        pixels = new Uint32Array(capacity);
+        depth = new Float32Array(capacity);
+        if (isProduct) normals = new Uint16Array(capacity);
+        else ids = new Uint8Array(capacity);
+      }
+      data = new Uint8ClampedArray(pixels.buffer, 0, width * height * 4);
+      image = new ImageData(data, width, height);
     }
-    image.data.fill(0);
-    depth.fill(-Infinity);
-    if (!isProduct) ids.fill(0);
+    data.fill(0);
+    depth.fill(-Infinity, 0, width * height);
+    if (!isProduct) ids.fill(0, 0, width * height);
     const cy = Math.cos(yaw),
       sy = Math.sin(yaw),
       cp = Math.cos(pitch),
@@ -217,6 +279,11 @@ export function targetRenderer(
       const tx = dot(right, axis) * shift,
         ty = dot(up, axis) * shift,
         tz = dot(eye, axis) * shift;
+      // Neighbouring vertices of a turned surface share a normal. Reuse
+      // its lighting, keeping the local occlusion and dart shadow separate.
+      let baseLight = 0,
+        reflection = 0,
+        fresnel = 0;
       for (let i = 0; i < source.length; i += stride) {
         const px = source[i],
           py = source[i + 1],
@@ -237,20 +304,31 @@ export function targetRenderer(
         projected[i] = (x + tx) * scale;
         projected[i + 1] = (y + ty) * scale;
         projected[i + 2] = scale;
-        const side = nx * right[0] + ny * right[1] + nz * right[2];
-        const top = nx * up[0] + ny * up[1] + nz * up[2];
         if (isProduct) {
+          const side = nx * right[0] + ny * right[1] + nz * right[2];
+          const top = nx * up[0] + ny * up[1] + nz * up[2];
           projected[i + 4] = 128 + 127 * side;
           projected[i + 5] = 128 + 127 * top;
           projected[i + 3] = shade;
           continue;
         }
-        let diffuse = nx * light[0] + ny * light[1] + nz * light[2];
-        const facing = nx * eye[0] + ny * eye[1] + nz * eye[2];
-        if (m && facing < 0) diffuse = -diffuse;
-        let intensity =
-          (0.69 + 0.38 * diffuse + 0.05 * top + 0.06 * Math.abs(facing)) *
-          shade;
+        if (
+          !i ||
+          nx !== source[i - stride + 3] ||
+          ny !== source[i - stride + 4] ||
+          nz !== source[i - stride + 5]
+        ) {
+          const top = nx * up[0] + ny * up[1] + nz * up[2];
+          let diffuse = nx * light[0] + ny * light[1] + nz * light[2];
+          const facing = nx * eye[0] + ny * eye[1] + nz * eye[2];
+          if (m && facing < 0) diffuse = -diffuse;
+          baseLight =
+            0.69 + 0.38 * diffuse + 0.05 * top + 0.06 * Math.abs(facing);
+          const gleam = limit(diffuse * 0.56 + facing * 0.54);
+          reflection = 0.09 * gleam ** 16;
+          fresnel = 0.12 * limit(1 - Math.abs(facing)) ** 3;
+        }
+        let intensity = baseLight * shade;
         if (!m && pz >= -1 && key > 0) {
           for (const s of shadows) {
             const dx = px - s.origin[0],
@@ -268,15 +346,13 @@ export function targetRenderer(
                 (1 + (cross * cross) / (spread * spread));
           }
         }
-        const gleam = limit(diffuse * 0.56 + facing * 0.54);
-        const fresnel = limit(1 - Math.abs(facing)) ** 3;
-        projected[i + 3] = intensity + 0.09 * gleam ** 16 + 0.12 * fresnel;
+        projected[i + 3] = intensity + reflection + fresnel;
       }
     }
     const fit =
       (Math.min(
-        (isProduct ? 364 : 490) / (xMax - xMin),
-        (isProduct ? 345 : 349) / (yMax - yMin),
+        (isProduct ? productWidth : 490) / (xMax - xMin),
+        (isProduct ? productHeight : 349) / (yMax - yMin),
         isProduct ? 1.52 : 1.08,
       ) *
         width) /
@@ -285,7 +361,7 @@ export function targetRenderer(
       cyScreen = height * 0.47 + ((yMax + yMin) * fit) / 2;
     const muted: Vec = [162, 170, 184];
     for (let m = 0; m < meshes.length; m++) {
-      const { projected, indices, colors } = meshes[m];
+      const { projected, indices, colors, rgba } = meshes[m];
       for (let i = 0; i < projected.length; i += stride) {
         projected[i] = cx + fit * projected[i];
         projected[i + 1] = cyScreen - fit * projected[i + 1];
@@ -300,6 +376,7 @@ export function targetRenderer(
           indices[j + 2],
           dim && color[2] > 200 ? muted : color,
           m,
+          isProduct ? rgba[i] : 0,
         );
       }
     }
@@ -320,8 +397,29 @@ export function targetRenderer(
         Math.floor(cyScreen - fit * yMax),
         Math.ceil(cyScreen - fit * yMin),
       );
+    if (isProduct) {
+      // A fixed envelope contains every fitted pose, including the previous
+      // frame. Uploading just that region avoids copying transparent margins.
+      const padX = Math.max(
+        0,
+        Math.floor(width * (0.5 - productWidth / 1120)) - 1,
+      );
+      const padY = Math.max(
+        0,
+        Math.floor(height * 0.47 - (width * productHeight) / 1120) - 1,
+      );
+      ctx.putImageData(
+        image,
+        0,
+        0,
+        padX,
+        padY,
+        width - 2 * padX,
+        height - 2 * padY,
+      );
+      return;
+    }
     ctx.putImageData(image, 0, 0);
-    if (isProduct) return;
     const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
     shadow.addColorStop(0, "rgba(25,31,54,.17)");
     shadow.addColorStop(1, "rgba(25,31,54,0)");

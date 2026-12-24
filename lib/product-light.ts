@@ -95,18 +95,35 @@ function makeInk(kind: number) {
     arrow(0, -29, 7);
     type("AGENCY", -17, 5.7, 700);
   } else arrow(0, 0, 33);
-  return ctx.getImageData(0, 0, size, size).data;
+  // Keep the exact antialiasing but only store alpha. Blank scanlines
+  // don't need to be unwrapped around the cylindrical surface.
+  const source = ctx.getImageData(0, 0, size, size).data;
+  const alpha = new Uint8Array(size * size);
+  const rows = new Uint8Array(size);
+  for (let i = 0; i < alpha.length; i++) {
+    const opacity = source[i * 4 + 3];
+    if (opacity) {
+      alpha[i] = opacity;
+      rows[Math.floor(i / size)] = 1;
+    }
+  }
+  return { alpha, rows };
 }
 
-export function productLighting() {
-  const light = lighting();
-  const masks: (Uint8ClampedArray | undefined)[] = [];
+const masks: ReturnType<typeof makeInk>[] = [];
+function grainPattern() {
   const texture = new Float32Array(65536);
   let seed = 127;
   for (let i = 0; i < texture.length; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     texture[i] = seed / 4294967296 - 0.5;
   }
+  return texture;
+}
+let pattern: Float32Array | undefined;
+export function productLighting() {
+  const light = lighting();
+  const texture = (pattern ??= grainPattern());
   return function finish(
     image: ImageData,
     depth: Float32Array,
@@ -173,7 +190,6 @@ export function productLighting() {
           let a = x,
             b = -y;
           if (kind === Finish.foil) {
-            a = Math.atan2(x, d) * 101;
             b = -y - 32;
             strength *= 0.95 + 0.08 * Math.cos(y * 0.022);
           }
@@ -187,16 +203,12 @@ export function productLighting() {
           if (kind === Finish.dial) {
             strength += 0.23 * Math.sin(Math.atan2(y, x) * 2 - 0.5);
           }
-          if (Math.abs(a) < 128 && Math.abs(b) < 128) {
-            const mask = (masks[kind] ??= makeInk(kind));
-            if (mask)
-              ink =
-                mask[
-                  (Math.floor((128 + b) * 3) * 768 +
-                    Math.floor((128 + a) * 3)) *
-                    4 +
-                    3
-                ] / 255;
+          const mask = (masks[kind] ??= makeInk(kind));
+          const line = Math.floor((128 + b) * 3);
+          if (mask && Math.abs(b) < 128 && mask.rows[line]) {
+            if (kind === Finish.foil) a = Math.atan2(x, d) * 101;
+            if (Math.abs(a) < 128)
+              ink = mask.alpha[line * 768 + Math.floor((128 + a) * 3)] / 255;
           }
         }
         let ao = 1;
@@ -207,10 +219,16 @@ export function productLighting() {
               ao -= 0.13 * (1 - delta / 0.046);
           }
         }
-        const print =
-          kind === Finish.label ? 25 : kind === Finish.cap ? 91 : 249;
-        strength *= ao * (1 - ink);
-        glint = (glint * (1 - ink) + ink * print) * ao + grain * 3;
+        if (ink) {
+          const print =
+            kind === Finish.label ? 25 : kind === Finish.cap ? 91 : 249;
+          strength *= ao * (1 - ink);
+          glint = (glint * (1 - ink) + ink * print) * ao;
+        } else if (ao !== 1) {
+          strength *= ao;
+          glint *= ao;
+        }
+        glint += grain * 3;
         data[j] = data[j] * strength + glint;
         data[j + 1] = data[j + 1] * strength + glint;
         data[j + 2] = data[j + 2] * strength + glint + (1 - ao) * 16;
