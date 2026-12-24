@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import type { Pose } from "./model-view";
 import { Product } from "./product";
 
 type Props = Pose & { index: number; compact: boolean; prefix: string };
-export function Showpiece(props: Props) {
+export const Showpiece = memo(function Showpiece(props: Props) {
   const { yaw, pitch, index, compact } = props;
   const [ready, setReady] = useState(false);
   const ref = useRef<HTMLCanvasElement>(null);
@@ -72,4 +72,4 @@ export function Showpiece(props: Props) {
       <canvas ref={ref} width="560" height="452" aria-hidden="true" />
     </>
   );
-}
+});

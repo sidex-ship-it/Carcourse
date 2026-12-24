@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { memo, useState, useEffect, useRef } from "react";
 import {
   Headphones,
   Shirt,
@@ -48,7 +48,7 @@ const pairs = [
 ];
 // The faces of the two bands incline in opposite directions. Split their
 // overlap along the common diameter, so each passes through the other once.
-function Band({
+const Band = memo(function Band({
   id,
   tilt,
   compact,
@@ -167,7 +167,7 @@ function Band({
       />
     </g>
   );
-}
+});
 function Links({
   yaw,
   pitch,

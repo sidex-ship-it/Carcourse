@@ -1,3 +1,4 @@
+import { prepare } from "./target-renderer";
 import {
   object,
   turn,
@@ -28,13 +29,18 @@ function skin(
   color: (t: number, a: number) => Vec,
 ) {
   const m = object([0, 0, 0], [0, 0, 1]);
+  // Adjacent strips share their vertices. Evaluate the profile once per point.
+  const positions: Vec[] = [];
+  for (let j = 0; j <= steps; j++)
+    for (let i = 0; i < sides; i++)
+      positions.push(point(j, (i * 2 * PI) / sides));
   for (let j = 0; j <= steps; j++)
     for (let i = 0; i < sides; i++) {
       const angle = (i * 2 * PI) / sides;
-      const p = point(j, angle);
+      const p = positions[j * sides + i];
       const along = minus(
-        point(Math.min(j + 1, steps), angle),
-        point(Math.max(j - 1, 0), angle),
+        positions[Math.min(j + 1, steps) * sides + i],
+        positions[Math.max(j - 1, 0) * sides + i],
       );
       const radial = minus(point(j, angle + 0.01), point(j, angle - 0.01));
       const n = unit(cross(radial, along));
@@ -572,7 +578,7 @@ function runner() {
   const opening = (x: number, a: number) =>
     ((x + 107) / 52) ** 2 + (Math.sin(a) / 0.64) ** 2;
   function upper(t: number, a: number, offset = 0): Vec {
-    const [x, width, top, y] = at(t);
+    const [x, width, top, y] = stations[t] ?? at(t);
     const c = cos(a),
       u = sin(a);
     const low = y + 7,
@@ -693,6 +699,10 @@ function runner() {
   }
   return parts;
 }
+// Only keep the immutable packed geometry for visited products, never canvases
+// or depth buffers. Replaying a slide no longer rebuilds its geometry.
+const products = [cream, audio, runner, timepiece, perfume];
+const geometry: ReturnType<typeof prepare>[][] = [];
 export function productMeshes(index: number) {
-  return [cream, audio, runner, timepiece, perfume][index]();
+  return (geometry[index] ??= products[index]().map(prepare));
 }

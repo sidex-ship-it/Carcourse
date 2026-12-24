@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { memo, useState, useEffect } from "react";
 import {
   Megaphone,
   UsersRound,
@@ -37,7 +37,7 @@ const categories = [
   "Аксессуары",
   "Парфюмерия",
 ];
-export function TrafficFlow() {
+export const TrafficFlow = memo(function TrafficFlow() {
   const { ref, progress, compact, reduced } = useScene("hero");
   const [active, pick] = useState(0);
   const [product, show] = useState(0),
@@ -298,4 +298,4 @@ export function TrafficFlow() {
       </figcaption>
     </figure>
   );
-}
+});

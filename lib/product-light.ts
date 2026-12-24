@@ -100,7 +100,7 @@ function makeInk(kind: number) {
 
 export function productLighting() {
   const light = lighting();
-  const masks = new Map<number, Uint8ClampedArray | undefined>();
+  const masks: (Uint8ClampedArray | undefined)[] = [];
   const texture = new Float32Array(65536);
   let seed = 127;
   for (let i = 0; i < texture.length; i++) {
@@ -118,91 +118,104 @@ export function productLighting() {
     cy: number,
     fit: number,
     width: number,
+    left: number,
+    rightEdge: number,
+    top: number,
+    bottom: number,
   ) {
     const data = image.data;
     const detail = width >= 760;
     const step = Math.round(width / 180);
     const offsets = [step, -step, width * step, -width * step];
-    for (let i = 0; i < depth.length; i++) {
-      const j = i * 4,
-        kind = data[j + 3];
-      if (!kind) continue;
-      const idx = normals[i] * 4;
-      const diffuse = light[idx],
-        shine = light[idx + 1],
-        metal = light[idx + 2],
-        rim = light[idx + 3];
-      const grain = texture[i & 65535];
-      let strength = diffuse,
-        glint = shine * 112,
-        ink = 0;
-      const z = depth[i];
-      if (kind === Finish.metal || kind === Finish.cap) {
-        strength = metal * 0.88 + grain * 0.045;
-        glint = shine * 122;
-      } else if (kind === Finish.cloth) {
-        strength = diffuse + grain * 0.14;
-        glint = shine * 34;
-      } else if (kind === Finish.glass) {
-        strength = 0.52 + 0.44 * metal - 0.22 * rim;
-        glint = shine * 310 + rim * 58;
-      } else if (kind === Finish.lacquer || kind === Finish.foil) {
-        strength = 0.16 + 0.64 * diffuse + 0.23 * metal;
-        glint = shine * 192;
-      } else if (kind === Finish.dial) {
-        strength = 0.28 + diffuse * 0.5;
-        glint = shine * 100;
+    // Only shade the fitted product rectangle, leaving the transparent margin alone.
+    for (let row = top; row < bottom; row++) {
+      for (
+        let xPixel = left, i = row * width + left;
+        xPixel < rightEdge;
+        xPixel++, i++
+      ) {
+        const j = i * 4,
+          kind = data[j + 3];
+        if (!kind) continue;
+        const idx = normals[i] * 4;
+        const diffuse = light[idx],
+          shine = light[idx + 1],
+          metal = light[idx + 2],
+          rim = light[idx + 3];
+        const grain = texture[i & 65535];
+        let strength = diffuse,
+          glint = shine * 112,
+          ink = 0;
+        const z = depth[i];
+        if (kind === Finish.metal || kind === Finish.cap) {
+          strength = metal * 0.88 + grain * 0.045;
+          glint = shine * 122;
+        } else if (kind === Finish.cloth) {
+          strength = diffuse + grain * 0.14;
+          glint = shine * 34;
+        } else if (kind === Finish.glass) {
+          strength = 0.52 + 0.44 * metal - 0.22 * rim;
+          glint = shine * 310 + rim * 58;
+        } else if (kind === Finish.lacquer || kind === Finish.foil) {
+          strength = 0.16 + 0.64 * diffuse + 0.23 * metal;
+          glint = shine * 192;
+        } else if (kind === Finish.dial) {
+          strength = 0.28 + diffuse * 0.5;
+          glint = shine * 100;
+        }
+        if (kind >= Finish.foil) {
+          const u = (xPixel - cx) / (fit * z),
+            v = (cy - row) / (fit * z),
+            w = 1300 * (1 - 1 / z);
+          const x = right[0] * u + up[0] * v + eye[0] * w,
+            y = right[1] * u + up[1] * v + eye[1] * w,
+            d = right[2] * u + up[2] * v + eye[2] * w;
+          let a = x,
+            b = -y;
+          if (kind === Finish.foil) {
+            a = Math.atan2(x, d) * 101;
+            b = -y - 32;
+            strength *= 0.95 + 0.08 * Math.cos(y * 0.022);
+          }
+          if (kind === Finish.cap) {
+            b = d;
+            strength += 0.055 * Math.cos(Math.hypot(x, d) * 3);
+          }
+          if (kind === Finish.label) {
+            b = -y - 37;
+          }
+          if (kind === Finish.dial) {
+            strength += 0.23 * Math.sin(Math.atan2(y, x) * 2 - 0.5);
+          }
+          if (Math.abs(a) < 128 && Math.abs(b) < 128) {
+            const mask = (masks[kind] ??= makeInk(kind));
+            if (mask)
+              ink =
+                mask[
+                  (Math.floor((128 + b) * 3) * 768 +
+                    Math.floor((128 + a) * 3)) *
+                    4 +
+                    3
+                ] / 255;
+          }
+        }
+        let ao = 1;
+        if (detail) {
+          for (let k = 0; k < 4; k++) {
+            const delta = depth[i + offsets[k]] - z;
+            if (delta > 0.003 && delta < 0.046)
+              ao -= 0.13 * (1 - delta / 0.046);
+          }
+        }
+        const print =
+          kind === Finish.label ? 25 : kind === Finish.cap ? 91 : 249;
+        strength *= ao * (1 - ink);
+        glint = (glint * (1 - ink) + ink * print) * ao + grain * 3;
+        data[j] = data[j] * strength + glint;
+        data[j + 1] = data[j + 1] * strength + glint;
+        data[j + 2] = data[j + 2] * strength + glint + (1 - ao) * 16;
+        data[j + 3] = 255;
       }
-      if (kind >= Finish.foil) {
-        const u = ((i % width) - cx) / (fit * z),
-          v = (cy - Math.floor(i / width)) / (fit * z),
-          w = 1300 * (1 - 1 / z);
-        const x = right[0] * u + up[0] * v + eye[0] * w,
-          y = right[1] * u + up[1] * v + eye[1] * w,
-          d = right[2] * u + up[2] * v + eye[2] * w;
-        let a = x,
-          b = -y;
-        if (kind === Finish.foil) {
-          a = Math.atan2(x, d) * 101;
-          b = -y - 32;
-          strength *= 0.95 + 0.08 * Math.cos(y * 0.022);
-        }
-        if (kind === Finish.cap) {
-          b = d;
-          strength += 0.055 * Math.cos(Math.hypot(x, d) * 3);
-        }
-        if (kind === Finish.label) {
-          b = -y - 37;
-        }
-        if (kind === Finish.dial) {
-          strength += 0.23 * Math.sin(Math.atan2(y, x) * 2 - 0.5);
-        }
-        if (Math.abs(a) < 128 && Math.abs(b) < 128) {
-          if (!masks.has(kind)) masks.set(kind, makeInk(kind));
-          const mask = masks.get(kind);
-          if (mask)
-            ink =
-              mask[
-                (Math.floor((128 + b) * 3) * 768 + Math.floor((128 + a) * 3)) *
-                  4 +
-                  3
-              ] / 255;
-        }
-      }
-      let ao = 1;
-      if (detail) {
-        for (let k = 0; k < 4; k++) {
-          const delta = depth[i + offsets[k]] - z;
-          if (delta > 0.003 && delta < 0.046) ao -= 0.13 * (1 - delta / 0.046);
-        }
-      }
-      const print = kind === Finish.label ? 25 : kind === Finish.cap ? 91 : 249;
-      strength *= ao * (1 - ink);
-      glint = (glint * (1 - ink) + ink * print) * ao + grain * 3;
-      data[j] = data[j] * strength + glint;
-      data[j + 1] = data[j + 1] * strength + glint;
-      data[j + 2] = data[j + 2] * strength + glint + (1 - ao) * 16;
-      data[j + 3] = 255;
     }
   };
 }

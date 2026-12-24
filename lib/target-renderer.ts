@@ -1,63 +1,118 @@
 import { productLighting, type Pigment } from "./product-light";
-import { dot, targetMeshes, type Mesh, type Vec } from "./target-mesh";
+import { dot, targetMeshes, type Vec, type Mesh } from "./target-mesh";
 
-type Point = {
-  x: number;
-  y: number;
-  z: number;
-  light: number;
-  nx: number;
-  ny: number;
-};
+// Pack once per scene. Keep double precision for projection and edge tests:
+// rounding geometry to Float32 can move an edge or a printed label by a pixel.
+// Source: xyz, normal xyz, shade. Projected: xy, depth, light, normal xy, padding.
+const stride = 7;
+export function prepare({ vertices, triangles, axis, origin }: Mesh) {
+  const source = new Float64Array(vertices.length * stride);
+
+  for (let i = 0; i < vertices.length; i++) {
+    const { p, n, shade } = vertices[i],
+      k = i * stride;
+    source[k] = p[0];
+    source[k + 1] = p[1];
+    source[k + 2] = p[2];
+    source[k + 3] = n[0];
+    source[k + 4] = n[1];
+    source[k + 5] = n[2];
+    source[k + 6] = shade;
+  }
+  const indices = new Uint32Array(triangles.length * 3);
+  const colors: Pigment[] = [];
+  for (let i = 0; i < triangles.length; i++) {
+    const face = triangles[i];
+    indices[3 * i] = face[0] * stride;
+    indices[3 * i + 1] = face[1] * stride;
+    indices[3 * i + 2] = face[2] * stride;
+    colors.push(face[3]);
+  }
+  return { source, indices, colors, axis, origin };
+}
 const limit = (v: number) => Math.max(0, Math.min(1, v));
 
 // Scan-convert triangles into a shared depth and object-ID buffer. A tap uses
 // the same visibility result as the image, including at the back of the board.
-export function targetRenderer(canvas: HTMLCanvasElement, product?: Mesh[]) {
+export function targetRenderer(
+  canvas: HTMLCanvasElement,
+  product?: ReturnType<typeof prepare>[],
+) {
   const ctx = canvas.getContext("2d")!;
-  const meshes = product ?? targetMeshes();
-  const projected = meshes.map((mesh) =>
-    mesh.vertices.map(() => ({ x: 0, y: 0, z: 0, light: 1, nx: 0, ny: 0 })),
-  );
-  const shadeProduct = product ? productLighting() : null;
+  const meshes = (product ?? targetMeshes().map(prepare)).map((mesh) => ({
+    ...mesh,
+    projected: new Float64Array(mesh.source.length),
+  }));
+  const isProduct = !!product;
+  const shadeProduct = isProduct ? productLighting() : null;
   let normals: Uint16Array;
   let width = 0,
     height = 0,
     image: ImageData,
     depth: Float32Array,
     ids: Uint8Array;
-  function triangle(a: Point, b: Point, c: Point, color: Pigment, id: number) {
-    const area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  function triangle(
+    v: Float64Array,
+    a: number,
+    b: number,
+    c: number,
+    color: Pigment,
+    id: number,
+  ) {
+    const area =
+      (v[b] - v[a]) * (v[c + 1] - v[a + 1]) -
+      (v[b + 1] - v[a + 1]) * (v[c] - v[a]);
     if (area >= -0.0001) return;
-    const dx = ((b.z - a.z) * (c.y - a.y) - (c.z - a.z) * (b.y - a.y)) / area;
-    const dl =
-      ((b.light - a.light) * (c.y - a.y) - (c.light - a.light) * (b.y - a.y)) /
+    // Subpixel faces that miss every scanline need no interpolation.
+    const start = Math.max(
+      0,
+      Math.ceil(Math.min(v[a + 1], v[b + 1], v[c + 1])),
+    );
+    const end = Math.min(
+      height,
+      Math.ceil(Math.max(v[a + 1], v[b + 1], v[c + 1])),
+    );
+    if (start >= end) return;
+    const dx =
+      ((v[b + 2] - v[a + 2]) * (v[c + 1] - v[a + 1]) -
+        (v[c + 2] - v[a + 2]) * (v[b + 1] - v[a + 1])) /
       area;
-    const nxStep = product
-      ? ((b.nx - a.nx) * (c.y - a.y) - (c.nx - a.nx) * (b.y - a.y)) / area
+    const dl =
+      ((v[b + 3] - v[a + 3]) * (v[c + 1] - v[a + 1]) -
+        (v[c + 3] - v[a + 3]) * (v[b + 1] - v[a + 1])) /
+      area;
+    const nxStep = isProduct
+      ? ((v[b + 4] - v[a + 4]) * (v[c + 1] - v[a + 1]) -
+          (v[c + 4] - v[a + 4]) * (v[b + 1] - v[a + 1])) /
+        area
       : 0;
-    const nyStep = product
-      ? ((b.ny - a.ny) * (c.y - a.y) - (c.ny - a.ny) * (b.y - a.y)) / area
+    const nyStep = isProduct
+      ? ((v[b + 5] - v[a + 5]) * (v[c + 1] - v[a + 1]) -
+          (v[c + 5] - v[a + 5]) * (v[b + 1] - v[a + 1])) /
+        area
       : 0;
     const finish = color.finish ?? 1;
-    if (a.y > b.y) [a, b] = [b, a];
-    if (b.y > c.y) [c, b] = [b, c];
-    if (a.y > b.y) [a, b] = [b, a];
-    const end = Math.min(height, Math.ceil(c.y));
+    if (v[a + 1] > v[b + 1]) [a, b] = [b, a];
+    if (v[b + 1] > v[c + 1]) [c, b] = [b, c];
+    if (v[a + 1] > v[b + 1]) [a, b] = [b, a];
+
     const data = image.data;
-    const [red, green, blue] = color;
-    for (let y = Math.max(0, Math.ceil(a.y)); y < end; y++) {
-      const p = y < b.y ? a : b,
-        q = y < b.y ? b : c;
-      const t = (y - a.y) / (c.y - a.y);
-      const x0 = a.x + (c.x - a.x) * t,
-        x1 = p.x + ((q.x - p.x) * (y - p.y)) / (q.y - p.y);
+    const red = color[0],
+      green = color[1],
+      blue = color[2];
+    for (let y = start; y < end; y++) {
+      const p = y < v[b + 1] ? a : b,
+        q = y < v[b + 1] ? b : c;
+      const t = (y - v[a + 1]) / (v[c + 1] - v[a + 1]);
+      const x0 = v[a] + (v[c] - v[a]) * t,
+        x1 = v[p] + ((v[q] - v[p]) * (y - v[p + 1])) / (v[q + 1] - v[p + 1]);
       const left = Math.max(0, Math.ceil(Math.min(x0, x1)));
       const right = Math.min(width, Math.ceil(Math.max(x0, x1)));
-      let nx = a.nx + (c.nx - a.nx) * t + (left - x0) * nxStep,
-        ny = a.ny + (c.ny - a.ny) * t + (left - x0) * nyStep;
-      let z = a.z + (c.z - a.z) * t + (left - x0) * dx;
-      let l = a.light + (c.light - a.light) * t + (left - x0) * dl;
+      if (left >= right) continue;
+      let nx = v[a + 4] + (v[c + 4] - v[a + 4]) * t + (left - x0) * nxStep,
+        ny = v[a + 5] + (v[c + 5] - v[a + 5]) * t + (left - x0) * nyStep;
+      let z = v[a + 2] + (v[c + 2] - v[a + 2]) * t + (left - x0) * dx;
+      let l = v[a + 3] + (v[c + 3] - v[a + 3]) * t + (left - x0) * dl;
       for (
         let x = left, index = y * width + left;
         x < right;
@@ -65,7 +120,7 @@ export function targetRenderer(canvas: HTMLCanvasElement, product?: Mesh[]) {
       ) {
         if (z <= depth[index]) continue;
         depth[index] = z;
-        if (product) {
+        if (isProduct) {
           normals[index] =
             Math.min(255, Math.max(0, nx)) |
             (Math.min(255, Math.max(0, ny)) << 8);
@@ -74,11 +129,17 @@ export function targetRenderer(canvas: HTMLCanvasElement, product?: Mesh[]) {
         data[j] = red * l;
         data[j + 1] = green * l;
         data[j + 2] = blue * l;
-        data[j + 3] = product ? finish : 255;
+        data[j + 3] = isProduct ? finish : 255;
       }
     }
   }
 
+  // Canvas contents survive scroll and tab changes. Do not shade an identical
+  // resting pose twice. Flights always draw and invalidate this short cut.
+  let lastYaw = NaN,
+    lastPitch = NaN,
+    lastRoll = NaN,
+    lastActive = NaN;
   function draw(
     yaw: number,
     pitch: number,
@@ -88,17 +149,31 @@ export function targetRenderer(canvas: HTMLCanvasElement, product?: Mesh[]) {
     roll = 0,
     approach?: number[],
   ) {
+    const settled = !approach && !travel;
+    if (
+      settled &&
+      width === quality &&
+      yaw === lastYaw &&
+      pitch === lastPitch &&
+      roll === lastRoll &&
+      active === lastActive
+    )
+      return;
+    lastYaw = settled ? yaw : NaN;
+    lastPitch = pitch;
+    lastRoll = roll;
+    lastActive = active;
     if (width !== quality) {
       canvas.width = width = quality;
       canvas.height = height = Math.round((width * 452) / 560);
       image = ctx.createImageData(width, height);
       depth = new Float32Array(width * height);
-      if (product) normals = new Uint16Array(width * height);
+      if (isProduct) normals = new Uint16Array(width * height);
       else ids = new Uint8Array(width * height);
     }
     image.data.fill(0);
     depth.fill(-Infinity);
-    if (!product) ids.fill(0);
+    if (!isProduct) ids.fill(0);
     const cy = Math.cos(yaw),
       sy = Math.sin(yaw),
       cp = Math.cos(pitch),
@@ -119,7 +194,7 @@ export function targetRenderer(canvas: HTMLCanvasElement, product?: Mesh[]) {
     // Soft contact shadows on the face. The projected shaft direction follows
     // the camera-space light, with a wider penumbra away from each tip.
     const offset = (i: number) => approach?.[i] ?? (i === active ? travel : 0);
-    const shadows = product
+    const shadows = isProduct
       ? []
       : meshes.slice(1).map(({ origin, axis }, i) => {
           const x = key * axis[0] - axis[2] * light[0],
@@ -137,45 +212,49 @@ export function targetRenderer(canvas: HTMLCanvasElement, product?: Mesh[]) {
       yMin = Infinity,
       yMax = -Infinity;
     for (let m = 0; m < meshes.length; m++) {
-      const { axis, vertices } = meshes[m];
+      const { axis, source, projected } = meshes[m];
       const shift = m ? offset(m - 1) : 0;
       const tx = dot(right, axis) * shift,
         ty = dot(up, axis) * shift,
         tz = dot(eye, axis) * shift;
-      const points = projected[m];
-      for (let i = 0; i < vertices.length; i++) {
-        const { p, n, shade } = vertices[i],
-          pt = points[i];
-        const z = dot(eye, p),
-          perspective = 1300 / (1300 - z);
-        const x = dot(right, p),
-          y = dot(up, p);
+      for (let i = 0; i < source.length; i += stride) {
+        const px = source[i],
+          py = source[i + 1],
+          pz = source[i + 2];
+        const nx = source[i + 3],
+          ny = source[i + 4],
+          nz = source[i + 5],
+          shade = source[i + 6];
+        const z = eye[0] * px + eye[1] * py + eye[2] * pz;
+        const perspective = 1300 / (1300 - z);
+        const x = right[0] * px + right[1] * py + right[2] * pz;
+        const y = up[0] * px + up[1] * py + up[2] * pz;
         xMin = Math.min(xMin, x * perspective);
         xMax = Math.max(xMax, x * perspective);
         yMin = Math.min(yMin, y * perspective);
         yMax = Math.max(yMax, y * perspective);
-        const scale = 1300 / (1300 - z - tz);
-        pt.x = (x + tx) * scale;
-        pt.y = (y + ty) * scale;
-        pt.z = scale;
-        if (product) {
-          pt.nx = 128 + 127 * dot(n, right);
-          pt.ny = 128 + 127 * dot(n, up);
-          pt.light = shade;
+        const scale = shift ? 1300 / (1300 - z - tz) : perspective;
+        projected[i] = (x + tx) * scale;
+        projected[i + 1] = (y + ty) * scale;
+        projected[i + 2] = scale;
+        const side = nx * right[0] + ny * right[1] + nz * right[2];
+        const top = nx * up[0] + ny * up[1] + nz * up[2];
+        if (isProduct) {
+          projected[i + 4] = 128 + 127 * side;
+          projected[i + 5] = 128 + 127 * top;
+          projected[i + 3] = shade;
           continue;
         }
-        let diffuse = dot(n, light);
-        if (m && dot(n, eye) < 0) diffuse = -diffuse;
+        let diffuse = nx * light[0] + ny * light[1] + nz * light[2];
+        const facing = nx * eye[0] + ny * eye[1] + nz * eye[2];
+        if (m && facing < 0) diffuse = -diffuse;
         let intensity =
-          (0.69 +
-            0.38 * diffuse +
-            0.05 * dot(n, up) +
-            0.06 * Math.abs(dot(n, eye))) *
+          (0.69 + 0.38 * diffuse + 0.05 * top + 0.06 * Math.abs(facing)) *
           shade;
-        if (!m && p[2] >= -1 && key > 0) {
+        if (!m && pz >= -1 && key > 0) {
           for (const s of shadows) {
-            const dx = p[0] - s.origin[0],
-              dy = p[1] - s.origin[1];
+            const dx = px - s.origin[0],
+              dy = py - s.origin[1];
             const along = dx * s.x + dy * s.y;
             if (along < s.start - 8 || along > 150) continue;
             const cross = dx * s.y - dy * s.x,
@@ -189,16 +268,16 @@ export function targetRenderer(canvas: HTMLCanvasElement, product?: Mesh[]) {
                 (1 + (cross * cross) / (spread * spread));
           }
         }
-        const gleam = limit(diffuse * 0.56 + dot(n, eye) * 0.54);
-        const fresnel = limit(1 - Math.abs(dot(n, eye))) ** 3;
-        pt.light = intensity + 0.09 * gleam ** 16 + 0.12 * fresnel;
+        const gleam = limit(diffuse * 0.56 + facing * 0.54);
+        const fresnel = limit(1 - Math.abs(facing)) ** 3;
+        projected[i + 3] = intensity + 0.09 * gleam ** 16 + 0.12 * fresnel;
       }
     }
     const fit =
       (Math.min(
-        (product ? 364 : 490) / (xMax - xMin),
-        (product ? 345 : 349) / (yMax - yMin),
-        product ? 1.52 : 1.08,
+        (isProduct ? 364 : 490) / (xMax - xMin),
+        (isProduct ? 345 : 349) / (yMax - yMin),
+        isProduct ? 1.52 : 1.08,
       ) *
         width) /
       560;
@@ -206,15 +285,22 @@ export function targetRenderer(canvas: HTMLCanvasElement, product?: Mesh[]) {
       cyScreen = height * 0.47 + ((yMax + yMin) * fit) / 2;
     const muted: Vec = [162, 170, 184];
     for (let m = 0; m < meshes.length; m++) {
-      const points = projected[m];
-      for (const pt of points) {
-        pt.x = cx + fit * pt.x;
-        pt.y = cyScreen - fit * pt.y;
+      const { projected, indices, colors } = meshes[m];
+      for (let i = 0; i < projected.length; i += stride) {
+        projected[i] = cx + fit * projected[i];
+        projected[i + 1] = cyScreen - fit * projected[i + 1];
       }
-      for (const [a, b, c, color] of meshes[m].triangles) {
-        const dim =
-          m !== 0 && active >= 0 && m !== active + 1 && color[2] > 200;
-        triangle(points[a], points[b], points[c], dim ? muted : color, m);
+      const dim = m !== 0 && active >= 0 && m !== active + 1;
+      for (let i = 0, j = 0; i < colors.length; i++, j += 3) {
+        const color = colors[i];
+        triangle(
+          projected,
+          indices[j],
+          indices[j + 1],
+          indices[j + 2],
+          dim && color[2] > 200 ? muted : color,
+          m,
+        );
       }
     }
     if (shadeProduct)
@@ -229,9 +315,13 @@ export function targetRenderer(canvas: HTMLCanvasElement, product?: Mesh[]) {
         cyScreen,
         fit,
         width,
+        Math.floor(cx + fit * xMin),
+        Math.ceil(cx + fit * xMax),
+        Math.floor(cyScreen - fit * yMax),
+        Math.ceil(cyScreen - fit * yMin),
       );
     ctx.putImageData(image, 0, 0);
-    if (product) return;
+    if (isProduct) return;
     const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
     shadow.addColorStop(0, "rgba(25,31,54,.17)");
     shadow.addColorStop(1, "rgba(25,31,54,0)");

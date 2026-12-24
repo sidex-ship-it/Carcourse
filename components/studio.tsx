@@ -1,3 +1,4 @@
+import { memo } from "react";
 // Reusable studio reflections. Positions follow the apparent width of a
 // cylindrical wall, so the narrow rim lights stay near its silhouette.
 const wallStops = [
@@ -20,7 +21,7 @@ const wallStops = [
   [0.987, "#577dfc", "#f0f3ff"],
   [1, "#071557", "#52596e"],
 ] as const;
-export function Studio({ id }: { id: string }) {
+export const Studio = memo(function Studio({ id }: { id: string }) {
   return (
     <defs>
       {["blue", "silver"].map((kind, i) => (
@@ -77,5 +78,5 @@ export function Studio({ id }: { id: string }) {
       </radialGradient>
     </defs>
   );
-}
+});
 export const fixed = (n: number) => Math.round(n * 100) / 100;
