@@ -186,7 +186,7 @@ export function Product({
       />
       {/* Foil print on both faces */}
       <g fill="#f3f7ff">
-        {line(agency.name, -39, 31, 20.8, yaw, true)}
+        {line(agency.name, -39, 27, 18, yaw, true)}
         {line("FORMULA 01", -19, 8.5, 8.7)}
         {Math.cos(yaw) > 0.14 && (
           <path
@@ -200,7 +200,7 @@ export function Product({
         {line("BODY CREAM", 96, 9, 8.5)}
         {line("150 ML", 112, 8, 7.8)}
         {line("01", -4, 58, 33, yaw + Math.PI, true)}
-        {line(agency.name, 30, 14, 13, yaw + Math.PI, true)}
+        {line(agency.name, 30, 14, 11, yaw + Math.PI, true)}
         {line("BODY CREAM", 52, 8, 7, yaw + Math.PI)}
         {[-1, 1].map((side) => {
           const a = yaw + (side * Math.PI) / 2;

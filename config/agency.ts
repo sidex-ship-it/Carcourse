@@ -1,5 +1,5 @@
 export const agency = {
-  name: "AGENCY",
+  name: "Nontrium",
   siteUrl: "https://agency-studio.side-xronaldo.chatgpt.site",
   tagline: "Маркетинг для брендов.",
   description:

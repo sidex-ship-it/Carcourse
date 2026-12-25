@@ -1,3 +1,4 @@
+import { agency } from "@/config/agency";
 import type { Vec } from "./target-mesh";
 
 // A small normal-indexed studio light rig. Each channel contains diffuse
@@ -82,18 +83,18 @@ function makeInk(kind: number) {
     ctx.stroke();
   }
   if (kind === Finish.foil) {
-    type("AGENCY", -37, 33, 700);
+    type(agency.name, -37, 31, 700);
     type("F O R M U L A    0 1", -16, 8, 600);
     arrow(0, 27, 42);
     type("B O D Y   C R E A M", 86, 8, 600);
     type("150 ML    /    5.07 FL OZ", 101, 7);
   } else if (kind === Finish.label) {
-    type("A G E N C Y", -17, 12, 700);
+    type(Array.from(agency.name).join(" "), -17, 12, 700);
     type("N° 05", 10, 21);
     type("EAU DE PARFUM", 28, 6, 600);
   } else if (kind === Finish.dial) {
     arrow(0, -29, 7);
-    type("AGENCY", -17, 5.7, 700);
+    type(agency.name, -17, 5.7, 700);
   } else arrow(0, 0, 33);
   // Keep the exact antialiasing but only store alpha. Blank scanlines
   // don't need to be unwrapped around the cylindrical surface.

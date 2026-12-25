@@ -1,4 +1,4 @@
-# AGENCY
+# Nontrium
 
 Публичная версия: https://agency-studio.side-xronaldo.chatgpt.site
 

@@ -20,14 +20,14 @@ for (const width of [1440, 375, 430])
     if (width < 500) {
       await page.getByRole("button", { name: "Открыть меню" }).click();
       await expect(
-        page.getByRole("dialog", { name: "AGENCY", exact: true }),
+        page.getByRole("dialog", { name: "Nontrium", exact: true }),
       ).toBeVisible();
       await page
         .getByRole("navigation", { name: "Мобильная навигация" })
         .getByRole("link", { name: "Услуги" })
         .click();
       await expect(
-        page.getByRole("dialog", { name: "AGENCY", exact: true }),
+        page.getByRole("dialog", { name: "Nontrium", exact: true }),
       ).not.toBeVisible();
     }
     const rows = page.locator("#services .offerings button");
@@ -60,9 +60,10 @@ for (const width of [1440, 375, 430])
     await expect(page.getByLabel("Текст готового брифа")).toContainText(
       "Нужны целевые заявки",
     );
+    await expect(page.getByLabel("Текст готового брифа")).toContainText("Бриф для Nontrium");
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Скачать .txt" }).click();
-    expect((await download).suggestedFilename()).toBe("agency-brief.txt");
+    expect((await download).suggestedFilename()).toBe("Nontrium-brief.txt");
     await page.getByRole("button", { name: "Закрыть бриф" }).click();
     if (direct) await page.locator("#budget .primary").click();
     else

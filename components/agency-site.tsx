@@ -389,7 +389,7 @@ export function AgencySite() {
     );
     const link = document.createElement("a");
     link.href = url;
-    link.download = "agency-brief.txt";
+    link.download = `${agency.name}-brief.txt`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
